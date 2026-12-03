@@ -93,6 +93,7 @@ decimal{2} idec_gastos, id_credito_adicional, id_porc_descuento, id_porc_maximo,
 datawindowchild idwc_cliente, idwc_tipo, idwc_vendedores, idwc_dias, idwc_formatos
 integer ii_metal_pendiente
 boolean ib_numero_auto = false
+string is_proforma_origen = ''
 Integer MODE_ANSI = 1
 Integer Handler, ii_bodegas_definidas
 str_pase_proforma istr_proformas
@@ -175,7 +176,7 @@ if isnull(str.usuario) or trim(str.usuario) = '' then
 	gf_mensaje('','No se pudo determinar el usuario logueado para armar el numero de pedido.',1,1,'E')
 	return false
 end if
-ls_pedido = Upper(trim(str.usuario)) + ls_pedido
+ls_pedido = trim(str.usuario) + ls_pedido
 
 //Valida que el numero con el prefijo quepa en la columna
 ls_coltype = lower(dw_1.describe("pedi_no_pedido.coltype"))
@@ -189,6 +190,7 @@ end if
 
 dw_1.setitem(1,'pedi_no_pedido',ls_pedido)
 is_secuencia = ls_pedido
+is_proforma_origen = ''
 ib_numero_auto = true
 return true
 end function
@@ -700,12 +702,30 @@ return true
 end function
 
 public function boolean wf_asigna_proforma (str_pase_proforma astr_proformas);string ls_modelo, ls_cuenta, ls_condicion, ls_tipo, ls_movimiento, ls_consignado, ls_a_nombre, ls_direccion, ls_despachado, &
-		ls_comentario, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descripcion, ls_unidad, ls_bodega, ls_ubicacion, ls_unidad_venta, ls_item, ls_marca
+		ls_comentario, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descripcion, ls_unidad, ls_bodega, ls_ubicacion, ls_unidad_venta,&
+		ls_item, ls_marca,ls_via
 datetime ldt_fecha_despacho, ldt_fecha
 decimal{2} ld_bultos, ld_bultos_original, ld_saldo, ld_limite, ld_descuento, ld_gastos, ld_monto, ld_monto_final , ld_costo_fob, ld_costo_cif, ld_cantidad, ld_precio_original, ld_costo_total, ld_precio, ld_precio_recargo, ld_rec_especial		
 integer i, li_dias, li_vendedor, li_tipo, li_linea, li_index, li_fraccion, li_bultos, li_tipo_medida, li_bulto_inicio, li_bulto_fin
-long ll_cliente, ll_fila, ll_bultos
+long ll_cliente, ll_fila, ll_bultos, ll_existe_pedido
   
+//El numero del pedido es el mismo numero de la proforma: se valida que no exista antes de iniciar el pase
+SELECT count(*)
+  INTO :ll_existe_pedido
+  FROM fatpedid
+ WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND
+       ( fatpedid.pedi_empresa = :str.empresa ) AND
+       ( fatpedid.pedi_no_pedido = :astr_proformas.proforma ) AND
+       ( fatpedid.pedi_ann = :ii_ann ) ;
+if sqlca.sqlcode = -1 then
+	gf_mensaje('','Error al Validar el Numero de Pedido '+sqlca.sqlerrtext,1,1,'E')
+	return false
+end if
+if ll_existe_pedido > 0 then
+	gf_mensaje('Atención Sr. Usuario','El número '+astr_proformas.proforma+' ya existe como pedido del año '+string(ii_ann)+'. No se puede pasar la proforma a pedido.',1,1,'E')
+	return false
+end if
+
 datawindow = 1
 
 this.triggerevent('ue_adicionar')
@@ -727,7 +747,8 @@ this.triggerevent('ue_adicionar')
          fatprofo.prof_pasaporte,   
          fatprofo.prof_linea_aerea,
 		fatprofo.prof_por_descuento,
-		fatprofo.prof_marca
+		fatprofo.prof_marca,
+		fatprofo.prof_via
     INTO :ll_cliente,   
          :ls_cuenta,   
          :ls_condicion,   
@@ -745,7 +766,8 @@ this.triggerevent('ue_adicionar')
          :ls_pasaporte,   
          :ls_linea_aerea,
 		:ld_descuento,
-		:ls_marca
+		:ls_marca,
+		:ls_via
     FROM fatprofo  
    WHERE ( fatprofo.prof_g_financiero = :str.g_financiero ) AND  
          ( fatprofo.prof_empresa = :str.empresa ) AND  
@@ -780,9 +802,11 @@ this.triggerevent('ue_adicionar')
 		idec_gastos = 0
 		//wf_orden_nueva()
 		
-		is_secuencia = ''
+		//El numero del pedido es el de la proforma (ya validado que no existe)
+		is_secuencia = astr_proformas.proforma
+		is_proforma_origen = astr_proformas.proforma
 		ib_numero_auto = false
-		dw_1.setitem(1,'pedi_no_pedido','')	//Se asigna desde FAAPARAM al guardar
+		dw_1.setitem(1,'pedi_no_pedido',is_secuencia)
 		dw_1.setitem(1,'pedi_ann',ii_ann)	
 		dw_1.setitem(1,'pedi_no_proforma',astr_proformas.proforma)
 		dw_1.setitem(1,'pedi_ann_proforma',astr_proformas.ann)
@@ -805,6 +829,7 @@ this.triggerevent('ue_adicionar')
 		dw_1.setitem(1,'pedi_marca',ls_marca)
 		dw_1.setitem(1,'vendedor',li_vendedor)
 		dw_1.setitem(1,'pedi_por_descuento',ld_descuento)
+		dw_1.setitem(1,'pedi_via',ls_via)
 
 		idec_gastos = ld_gastos
 		dw_2.object.cargos.expression = "'"+string(idec_gastos,'##0.00')+"'"	
@@ -1129,6 +1154,7 @@ if datawindow = 1 then
 	dw_1.setcolumn('pedi_ruc_cliente')
 	idec_gastos = 0
 	ib_numero_auto = false
+	is_proforma_origen = ''
 	//El numero se asigna desde FAAPARAM.FARA_ULT_PEDIDO al guardar (ue_aceptar)
 else
 	if dw_1.rowcount() > 0 then
@@ -1425,7 +1451,8 @@ datetime ldt_fecha,ldt_fecha_real
 string   ls_documento,ls_aplic,ls_tipo,ls_medida,ls_producto,ls_concepto, fila, ls_conc,ls_error,ls_cuenta, ls_expresion, ls_doc
 Long		ll_found, ll_ann,ll_secuencia, ll_bultos, ll_lter 
 boolean  lb_existe, lb_entro
-string   ls_prefijo
+integer  li_intentos
+boolean  lb_fijo
 decimal{2} ldec_monto, ld_limite, ld_saldo
 decimal{3} ld_peso, ld_cubicaje
 
@@ -1476,27 +1503,69 @@ if dw_1.GetItemStatus(dw_1.getrow(),0,primary! ) = New! or &
 	
 	//Valida que no se duplique el pedido
 	li_existe = 1
-	//Si el numero se genero con el id del usuario, la parte numerica es lo que sigue al prefijo
-	if ib_numero_auto then ls_prefijo = trim(str.usuario) else ls_prefijo = ''
-	ll_secuencia = long(mid(is_secuencia, len(ls_prefijo) + 1))
-	do while li_existe > 0
-	 //Que busque solo si es newmodified
-	  SELECT count(*)  
-		 INTO :li_existe  
-		 FROM fatpedid  
-	   WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
-				( fatpedid.pedi_empresa = :str.empresa ) AND  
-				( fatpedid.pedi_no_pedido = :is_secuencia ) AND  
-				( fatpedid.pedi_ann = :ii_ann ) ;
+	if ib_numero_auto then
+		//Numero reservado: si ya existe, se reserva el siguiente hasta encontrar uno libre
+		li_intentos = 0
+		do while li_existe > 0
+			SELECT count(*)  
+			  INTO :li_existe  
+			  FROM fatpedid  
+			 WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
+					( fatpedid.pedi_empresa = :str.empresa ) AND  
+					( fatpedid.pedi_no_pedido = :is_secuencia ) AND  
+					( fatpedid.pedi_ann = :ii_ann ) ;
 			if sqlca.sqlcode = -1 then
 				gf_mensaje('','Error al Validar la Existencia '+sqlca.sqlerrtext,1,1,'E')
-			end if		
+				rollback using sqlca;
+				sqlca.autocommit = true
+				return
+			end if
 			if li_existe > 0 then
-				ll_secuencia ++
-				is_secuencia = ls_prefijo + string(ll_secuencia)
-				lb_entro  = true			
-			end if			
-	loop		
+				li_intentos ++
+				if li_intentos > 100 then
+					gf_mensaje('','No se encontro un numero de pedido libre, Verifique la secuencia en FAAPARAM.',1,1,'E')
+					rollback using sqlca;
+					sqlca.autocommit = true
+					return
+				end if
+				if not wf_orden_nueva() then
+					rollback using sqlca;
+					sqlca.autocommit = true
+					return
+				end if
+			end if
+		loop
+	else
+		//Numero heredado de la proforma o digitado: si no es numerico (o viene de la proforma) y ya existe, no se incrementa
+		lb_fijo = ( is_proforma_origen <> '' and is_secuencia = is_proforma_origen ) or not isnumber(is_secuencia)
+		ll_secuencia = long(is_secuencia)
+		do while li_existe > 0
+		  SELECT count(*)  
+			 INTO :li_existe  
+			 FROM fatpedid  
+		   WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
+					( fatpedid.pedi_empresa = :str.empresa ) AND  
+					( fatpedid.pedi_no_pedido = :is_secuencia ) AND  
+					( fatpedid.pedi_ann = :ii_ann ) ;
+				if sqlca.sqlcode = -1 then
+					gf_mensaje('','Error al Validar la Existencia '+sqlca.sqlerrtext,1,1,'E')
+					rollback using sqlca;
+					sqlca.autocommit = true
+					return
+				end if		
+				if li_existe > 0 then
+					if lb_fijo then
+						gf_mensaje('Atención Sr. Usuario','El número de pedido '+is_secuencia+' ya existe. No se puede guardar el pedido.',1,1,'E')
+						rollback using sqlca;
+						sqlca.autocommit = true
+						return
+					end if
+					ll_secuencia ++
+					is_secuencia = string(ll_secuencia)
+					lb_entro  = true			
+				end if			
+		loop		
+	end if
 	
 	if lb_entro then
 		dw_1.setitem(1,'pedi_no_pedido',is_secuencia)
@@ -2105,14 +2174,7 @@ choose case ls_columna
 
 		ls_codigo = this.getitemstring(1,'pedi_no_pedido')
 		
-		for i = 1 to len(ls_codigo)
-			ls_caracter = mid(ls_codigo,i,1)
-			if not isnumber(ls_caracter) then
-				gf_mensaje('','Numero de Pedido Invalido, Verifique !!!',1,1,'E')
-				this.setitem(1,'pedi_no_pedido','')
-				return 2
-			end if
-		next
+		//El numero puede llevar el id del usuario como prefijo (letras y digitos): ya no se exige que sea numerico
 		
 		is_secuencia = ls_codigo
 		dw_2.object.cargos.expression = "'"+string(0.00,'#,##0.00')+"'"	//Para blanquear los cargos
@@ -2893,7 +2955,7 @@ end event
 
 type cb_1 from commandbutton within w_captura_pedidos
 integer x = 2843
-integer y = 44
+integer y = 20
 integer width = 379
 integer height = 96
 integer taborder = 30

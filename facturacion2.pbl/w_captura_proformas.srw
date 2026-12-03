@@ -101,6 +101,8 @@ decimal{8} id_precio, id_precio_prod, id_costo_cif, id_costo_fob
 decimal{2} idec_gastos, id_credito_adicional, id_porc_descuento, id_porc_maximo, id_costo_total, idec_descuento, id_ultimo_precio, id_ultima_cantidad
 datawindowchild idwc_cliente, idwc_tipo, idwc_vendedores, idwc_dias, idwc_formatos
 integer ii_metal_pendiente
+boolean ib_numero_auto = false
+string is_prof_preview = ''
 Integer MODE_ANSI = 1
 Integer Handler, ii_bodegas_definidas, ii_opcion_captura
 str_foto_cantidad_precio istr_foto_cantidad_precio
@@ -109,6 +111,8 @@ end variables
 forward prototypes
 public function boolean wf_recupera ()
 public function boolean wf_orden_nueva ()
+public function boolean wf_reserva_proforma (ref string as_numero)
+public function string wf_preview_proforma ()
 public function boolean wf_imprime_vendedor ()
 public function boolean wf_asigna_vendedor ()
 public subroutine wf_cargos (double ld_cargos)
@@ -147,41 +151,82 @@ str.frame.setmicrohelp('Captura de Cotizaciones')
 return true
 end function
 
-public function boolean wf_orden_nueva ();long ll_max
-integer li_ann
+public function boolean wf_orden_nueva ();string ls_numero
 
-//li_ann = year(date(gf_fecha_serv()))
-if pos(str.empr_acceso_especial,'UNION') > 0 then
-	select max(convert(numeric(10), prof_no_proforma ))
-	into	:ll_max
-	from fatprofo
-	where prof_g_financiero = :str.g_financiero and
-			prof_empresa		= :str.empresa and
-			prof_ann				= :ii_ann and
-			isnull(prof_pdt,0) = 0;
+if not wf_reserva_proforma(ls_numero) then return false
 
-else
-	select max(convert(numeric(10), prof_no_proforma ))
-	into	:ll_max
-	from fatprofo
-	where prof_g_financiero = :str.g_financiero and
-			prof_empresa		= :str.empresa and
-			prof_ann				= :ii_ann ;
-end if	
+dw_1.setitem(1,'prof_no_proforma',ls_numero)
+is_secuencia = ls_numero
+ib_numero_auto = true
+return true
+end function
 
-if sqlca.sqlcode = -1  then
-	gf_mensaje('','Error al Buscar Secuencia '+sqlca.sqlerrtext,1,1,'E')		
+public function boolean wf_reserva_proforma (ref string as_numero);string ls_numero, ls_coltype
+integer li_largo
+
+//Reserva el siguiente numero de proforma desde FAAPARAM.FARA_ULT_PROFORMA y le antepone el id del usuario.
+//Debe llamarse con sqlca.autocommit = false: el UPDATE bloquea el registro de FAAPARAM hasta el
+//commit o rollback de quien llama, asi dos usuarios no obtienen el mismo numero y, si el guardado
+//falla, la secuencia vuelve a su valor anterior.
+if isnull(str.usuario) or trim(str.usuario) = '' then
+	gf_mensaje('','No se pudo determinar el usuario logueado para armar el numero de proforma.',1,1,'E')
 	return false
 end if
 
-	if isnull(ll_max) then ll_max = 0
-	
-	ll_max ++
-	
-	dw_1.setitem(1,'prof_no_proforma',string(ll_max))
-	
-	is_secuencia = string(ll_max)	
+UPDATE faaparam
+   SET fara_ult_proforma = isnull(fara_ult_proforma,0) + 1
+ WHERE ( faaparam.fara_g_financiero = :str.g_financiero ) AND
+       ( faaparam.fara_empresa = :str.empresa ) ;
+if sqlca.sqlcode = -1 then
+	gf_mensaje('','Error al Actualizar Secuencia de Proformas '+sqlca.sqlerrtext,1,1,'E')
+	return false
+end if
+if sqlca.sqlnrows <> 1 then
+	gf_mensaje('','No existe el registro de parametros (FAAPARAM) para el grupo y la empresa.',1,1,'E')
+	return false
+end if
+
+SELECT ltrim(rtrim(convert(varchar(20), faaparam.fara_ult_proforma)))
+  INTO :ls_numero
+  FROM faaparam
+ WHERE ( faaparam.fara_g_financiero = :str.g_financiero ) AND
+       ( faaparam.fara_empresa = :str.empresa ) ;
+if sqlca.sqlcode = -1 or isnull(ls_numero) or ls_numero = '' then
+	gf_mensaje('','Error al Buscar Secuencia de Proformas '+sqlca.sqlerrtext,1,1,'E')
+	return false
+end if
+
+ls_numero = trim(str.usuario) + ls_numero
+
+//Valida que el numero con el prefijo quepa en la columna
+ls_coltype = lower(dw_1.describe("prof_no_proforma.coltype"))
+if pos(ls_coltype,'char(') > 0 then
+	li_largo = integer(mid(ls_coltype, pos(ls_coltype,'(') + 1, pos(ls_coltype,')') - pos(ls_coltype,'(') - 1))
+	if li_largo > 0 and len(ls_numero) > li_largo then
+		gf_mensaje('','El numero de proforma '+ls_numero+' excede el largo de la columna ('+string(li_largo)+'). Amplie la columna o use un id de usuario mas corto.',1,1,'E')
+		return false
+	end if
+end if
+
+as_numero = ls_numero
 return true
+end function
+
+public function string wf_preview_proforma ();string ls_numero
+
+//Numero sugerido (siguiente de la secuencia con el id del usuario); no reserva nada
+if isnull(str.usuario) or trim(str.usuario) = '' then return ''
+
+SELECT ltrim(rtrim(convert(varchar(20), convert(numeric(18,0), isnull(faaparam.fara_ult_proforma,'0')) + 1)))
+  INTO :ls_numero
+  FROM faaparam
+ WHERE ( faaparam.fara_g_financiero = :str.g_financiero ) AND
+       ( faaparam.fara_empresa = :str.empresa ) ;
+if sqlca.sqlcode = -1 or isnull(ls_numero) then
+	gf_mensaje('','Error al Buscar Secuencia de Proformas '+sqlca.sqlerrtext,1,1,'E')
+	return ''
+end if
+return trim(str.usuario) + ls_numero
 end function
 
 public function boolean wf_imprime_vendedor ();integer li_hay, li_codigo, i=0
@@ -679,9 +724,10 @@ long ll_cliente
 		dw_1.setfocus()
 		dw_1.setcolumn('prof_ruc_cliente')
 		idec_gastos = 0
-		wf_orden_nueva()
-		
-		dw_1.setitem(1,'prof_no_proforma',is_secuencia)
+		//El numero se asigna desde FAAPARAM.FARA_ULT_PROFORMA al guardar (ue_aceptar)
+		is_secuencia = ''
+		ib_numero_auto = false
+		dw_1.setitem(1,'prof_no_proforma','')
 		dw_1.setitem(1,'prof_ann',ii_ann)	
 		dw_1.setitem(1,'prof_pre_factura',as_pre_factura)
 		dw_1.setitem(1,'prof_ann_pre_factura',ai_ann_pre_factura)
@@ -1328,7 +1374,8 @@ if datawindow = 1 then
 	dw_1.setfocus()
 	dw_1.setcolumn('prof_ruc_cliente')
 	idec_gastos = 0
-	//wf_orden_nueva()
+	ib_numero_auto = false
+	//El numero se asigna desde FAAPARAM.FARA_ULT_PROFORMA al guardar (ue_aceptar)
 	dw_1.setitem(1,'captura_por_bulto',ii_opcion_captura)
 	//dw_1.SetItemStatus(1, 0, Primary!, New!)
 	dw_12.reset()
@@ -1694,7 +1741,8 @@ decimal  li_cantidad,li_cantid, li_cos_tran, ld_cantidad
 datetime ldt_fecha,ldt_fecha_real
 string   ls_documento,ls_aplic,ls_tipo,ls_medida,ls_producto,ls_concepto, fila, ls_conc,ls_error,ls_cuenta, ls_expresion, ls_doc
 Long		ll_found, ll_ann,ll_secuencia, ll_bultos, ll_lter 
-boolean  lb_existe, lb_entro
+boolean  lb_existe, lb_entro, lb_fijo
+integer  li_intentos
 decimal{2} ldec_monto, ld_limite, ld_saldo
 decimal{3} ld_peso, ld_cubicaje
 
@@ -1731,37 +1779,86 @@ if dw_1.GetItemStatus(dw_1.getrow(),0,primary! ) = New! or &
 	
    indice = 1
 	
+	//Si el numero reservado en un intento anterior se perdio por un rollback, se descarta y se reserva uno nuevo
+	if ib_numero_auto then dw_1.setitem(1,"prof_no_proforma",'')
+	
+	//El numero se toma de FAAPARAM.FARA_ULT_PROFORMA cuando no fue digitado
 	if (dw_1.getitemString(1,"prof_no_proforma")) = '' or isnull(dw_1.getitemString(1,"prof_no_proforma")) then
-		gf_mensaje("Atencion Sr. Usuario","Debe Asignar un valor valido, Verifique.",1,1,"E")
-		sqlca.autocommit = true
-		return
+		if not wf_orden_nueva() then
+			rollback using sqlca;
+			sqlca.autocommit = true
+			return
+		end if
 	end if	
 	
-	//Valida que no se duplique el pedido
+	//Valida que no se duplique la proforma
 	li_existe = 1
-	ll_secuencia = long(is_secuencia)
-	do while li_existe > 0
-	 //Que busque solo si es newmodified
-	  SELECT count(*)  
-		 INTO :li_existe  
-		 FROM fatprofo  
-	   WHERE ( fatprofo.prof_g_financiero = :str.g_financiero ) AND  
-				( fatprofo.prof_empresa = :str.empresa ) AND  
-				( fatprofo.prof_no_proforma = :is_secuencia ) AND  
-				( fatprofo.prof_ann = :ii_ann ) ;
+	if ib_numero_auto then
+		//Numero reservado: si ya existe, se reserva el siguiente hasta encontrar uno libre
+		li_intentos = 0
+		do while li_existe > 0
+			SELECT count(*)  
+			  INTO :li_existe  
+			  FROM fatprofo  
+			 WHERE ( fatprofo.prof_g_financiero = :str.g_financiero ) AND  
+					( fatprofo.prof_empresa = :str.empresa ) AND  
+					( fatprofo.prof_no_proforma = :is_secuencia ) AND  
+					( fatprofo.prof_ann = :ii_ann ) ;
 			if sqlca.sqlcode = -1 then
 				gf_mensaje('','Error al Validar la Existencia '+sqlca.sqlerrtext,1,1,'E')
-			end if		
+				rollback using sqlca;
+				sqlca.autocommit = true
+				return
+			end if
 			if li_existe > 0 then
-				ll_secuencia ++
-				is_secuencia = string(ll_secuencia)
-				lb_entro  = true			
-			end if			
-	loop		
+				li_intentos ++
+				if li_intentos > 100 then
+					gf_mensaje('','No se encontro un numero de proforma libre, Verifique la secuencia en FAAPARAM.',1,1,'E')
+					rollback using sqlca;
+					sqlca.autocommit = true
+					return
+				end if
+				if not wf_orden_nueva() then
+					rollback using sqlca;
+					sqlca.autocommit = true
+					return
+				end if
+			end if
+		loop
+	else
+		//Numero digitado: si no es numerico y ya existe, no se puede incrementar
+		lb_fijo = not isnumber(is_secuencia)
+		ll_secuencia = long(is_secuencia)
+		do while li_existe > 0
+		  SELECT count(*)  
+			 INTO :li_existe  
+			 FROM fatprofo  
+		   WHERE ( fatprofo.prof_g_financiero = :str.g_financiero ) AND  
+					( fatprofo.prof_empresa = :str.empresa ) AND  
+					( fatprofo.prof_no_proforma = :is_secuencia ) AND  
+					( fatprofo.prof_ann = :ii_ann ) ;
+				if sqlca.sqlcode = -1 then
+					gf_mensaje('','Error al Validar la Existencia '+sqlca.sqlerrtext,1,1,'E')
+					rollback using sqlca;
+					sqlca.autocommit = true
+					return
+				end if		
+				if li_existe > 0 then
+					if lb_fijo then
+						gf_mensaje('Atención Sr. Usuario','El número de proforma '+is_secuencia+' ya existe. No se puede guardar la proforma.',1,1,'E')
+						rollback using sqlca;
+						sqlca.autocommit = true
+						return
+					end if
+					ll_secuencia ++
+					is_secuencia = string(ll_secuencia)
+					lb_entro  = true			
+				end if			
+		loop		
+	end if
 	
 	if lb_entro then
 		dw_1.setitem(1,'prof_no_proforma',is_secuencia)
-	   //Si se busca el numero de documento y existe, debe asignar el nuevo documento en el detalle de facturas y articulos
 	end if
 	
 	
@@ -2279,20 +2376,10 @@ if dwo.name = 'b_copiar' then
 	if dw_2.rowcount() = 0 then return
 	li_ann = year(date(gf_fecha_serv()))
 	
-	select max(convert(numeric(10), prof_no_proforma ))
-	into	:ll_max
-	from fatprofo
-	where prof_g_financiero = :str.g_financiero and
-			prof_empresa		= :str.empresa and
-			prof_ann				= :li_ann ;
-		if sqlca.sqlcode = -1  then
-			gf_mensaje('','Error al Buscar Secuencia '+sqlca.sqlerrtext,1,1,'E')		
-			return
-		end if
-		
-		if isnull(ll_max) then ll_max = 0		
-		ll_max ++
-		dw_8.setitem(1,'proforma',string(ll_max))
+	//Proforma sugerida: siguiente numero de la secuencia con el id del usuario (se reserva al copiar)
+	is_prof_preview = wf_preview_proforma()
+	if is_prof_preview = '' then return
+	dw_8.setitem(1,'proforma',is_prof_preview)
 		dw_8.visible = true
 		
 elseif dwo.name = 'b_cliente' then
@@ -2414,14 +2501,7 @@ choose case ls_columna
 
 		ls_codigo = this.getitemstring(1,'prof_no_proforma')
 		
-		for i = 1 to len(ls_codigo)
-			ls_caracter = mid(ls_codigo,i,1)
-			if not isnumber(ls_caracter) then
-				gf_mensaje('','Numero de Pedido Invalido, Verifique !!!',1,1,'E')
-				this.setitem(1,'prof_no_proforma','')
-				return 2
-			end if
-		next
+		//El numero puede llevar el id del usuario como prefijo (letras y digitos): ya no se exige que sea numerico
 		
 		is_secuencia = ls_codigo
 		dw_2.object.cargos.expression = "'"+string(0.00,'#,##0.00')+"'"	//Para blanquear los cargos
@@ -3399,8 +3479,8 @@ end if
 end event
 
 type cb_1 from commandbutton within w_captura_proformas
-integer x = 2843
-integer y = 44
+integer x = 2633
+integer y = 24
 integer width = 379
 integer height = 96
 integer taborder = 30
@@ -3516,7 +3596,7 @@ dw_5.visible = true
 end event
 
 type dw_6 from datawindow within w_captura_proformas
-integer x = 3273
+integer x = 3429
 integer y = 68
 integer width = 718
 integer height = 96
@@ -3537,7 +3617,7 @@ dw_4.visible = true
 end event
 
 type st_1 from statictext within w_captura_proformas
-integer x = 3328
+integer x = 3483
 integer y = 12
 integer width = 603
 integer height = 60
@@ -4466,7 +4546,7 @@ borderstyle borderstyle = styleraised!
 end type
 
 type pb_prefactura from picturebutton within w_captura_proformas
-integer x = 2034
+integer x = 1947
 integer y = 32
 integer width = 110
 integer height = 96
@@ -4663,7 +4743,7 @@ borderstyle borderstyle = styleraised!
 end type
 
 event buttonclicked;this.accepttext()
-integer ll_dias_pago, li_ann_actual, li_ann
+integer ll_dias_pago, li_ann_actual, li_ann, li_existe_p, li_intentos_p
 string ls_sqlerrtext, ls_prof_actual, ls_prof
 datetime ldt_fecha_fin_plazo, ldt_fecha_servidor
 time lt_time 
@@ -4682,6 +4762,34 @@ choose case dwo.name
 		ls_prof = this.getitemstring(1,'proforma')
 		
 		if ls_prof = '' or isnull(ls_prof) then return
+		
+		//Si se dejo la proforma sugerida, se reserva el numero en la secuencia dentro de esta transaccion
+		if ls_prof = is_prof_preview then
+			li_existe_p = 1
+			li_intentos_p = 0
+			do while li_existe_p > 0
+				if not wf_reserva_proforma(ls_prof) then
+					rollback ;
+					sqlca.autocommit = true
+					return
+				end if
+				SELECT count(*)
+				  INTO :li_existe_p
+				  FROM fatprofo
+				 WHERE ( fatprofo.prof_g_financiero = :str.g_financiero ) AND
+						( fatprofo.prof_empresa = :str.empresa ) AND
+						( fatprofo.prof_no_proforma = :ls_prof ) AND
+						( fatprofo.prof_ann = :li_ann ) ;
+				li_intentos_p ++
+				if li_existe_p > 0 and li_intentos_p > 100 then
+					gf_mensaje('','No se encontro un numero de proforma libre, Verifique la secuencia en FAAPARAM.',1,1,'E')
+					rollback ;
+					sqlca.autocommit = true
+					return
+				end if
+			loop
+			this.setitem(1,'proforma',ls_prof)
+		end if
 		
 		  select prof_dias_pago
 		  into :ll_dias_pago

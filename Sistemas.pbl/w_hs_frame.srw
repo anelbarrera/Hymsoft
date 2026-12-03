@@ -426,6 +426,8 @@ str_aplica_links.controla_modificaciones = li_control_modif
 wf_set_panel(false)
 this.Post Event ue_post_open()
 this.Post Event ue_quitar_menu()
+// Vigila la cinta: el doble clic en una pestana la deja minimizada sin redibujarla (ver evento timer)
+Timer(0.2, This)
 end event
 
 event resize;call super::resize;// Evento Resize de w_frame
@@ -467,6 +469,11 @@ If IsValid(mdi_1) Then
     mdi_1.SetRedraw(False)
     mdi_1.SetRedraw(True)
 End If
+end event
+
+event timer;// PowerBuilder 2025 R2: al hacer doble clic en una pestana la cinta queda minimizada
+// internamente pero se ve expandida y sus botones no responden. Se restaura.
+If rbb_1.IsMinimized() Then rbb_1.SetMinimized(False)
 end event
 
 type rbb_1 from ribbonbar within w_hs_frame
@@ -525,6 +532,7 @@ LockWindowUpdate(Handle(Parent)) // o Handle(w_frame)
 
 IF Left(Upper(Trim(ls_tag)), 11) <> "BTN_ACCION_" THEN
 	IF NOT gnv_seg.of_get_permiso(ls_tag, lb_ver, lb_ejec) OR NOT lb_ejec THEN
+		LockWindowUpdate(0)
 		MessageBox("Acceso Denegado", "No cuenta con permisos para ejecutar esta opción.", StopSign!)
 		RETURN
 	END IF
@@ -847,10 +855,12 @@ Choose Case ls_tag
 		wf_selec_formato(li_existe,lb_aceptar,str_formato.tipo_formato,str_formato.cod_formato)
 
 		If lb_aceptar = false then
+				LockWindowUpdate(0)
 				return
 		end if
 
 		If li_existe <= 0 then
+				LockWindowUpdate(0)
 				mensaje("Atención ","El formato del documento no ha sido configurado, por favor contacte al personal de soporte técnico o a su programador..gracias.. !!","")
 				return
 		end if

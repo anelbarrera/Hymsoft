@@ -145,6 +145,7 @@ str_pase_pedido istr_pedidos
 str_pase_proforma istr_proformas
 str_pase_entradas istr_entradas
 boolean ib_rebajar_pedido = false, ib_rebajar_proforma = false, ib_usuario_consulta, ib_rebaja_entrada = false
+string is_pedido_origen = ''
 end variables
 
 forward prototypes
@@ -228,12 +229,14 @@ public function boolean wf_orden_nueva ();long ll_max
 integer li_ann, li_existe
 string ls_max
 
+is_pedido_origen = ''
+
 //li_ann = year(date(gf_fecha_serv()))
 if pos(str.empr_acceso_especial,"FOSTER") > 0 and str.empresa <> 3 then
 	select max(fact_no_pedido )
 	into	:ls_max
 	from fatdiari
-	where fact_g_financiero = :str.g_financiero and
+	where fact_no_pedido not like '%[^0-9]%' and fact_no_pedido <> '' and fact_g_financiero = :str.g_financiero and
 			fact_empresa		= :str.empresa and
 			fact_ann				= :ii_ann ;
 			
@@ -242,7 +245,7 @@ elseif pos(str.empr_acceso_especial,"UNION") > 0 then
 	select  max(convert( numeric(8),fact_no_pedido) )		//max(fact_no_pedido )
 	into	:ls_max
 	from fatdiari
-	where fact_g_financiero = :str.g_financiero and
+	where fact_no_pedido not like '%[^0-9]%' and fact_no_pedido <> '' and fact_g_financiero = :str.g_financiero and
 			fact_empresa		= :str.empresa and
 			fact_ann				= :ii_ann and
 			isnull(fact_pdt,0) = 0;
@@ -276,7 +279,7 @@ else
 	select max(convert(numeric(10), fact_no_pedido ))
 	into	:ll_max
 	from fatdiari
-	where fact_g_financiero = :str.g_financiero and
+	where fact_no_pedido not like '%[^0-9]%' and fact_no_pedido <> '' and fact_g_financiero = :str.g_financiero and
 			fact_empresa		= :str.empresa and
 			fact_ann				= :ii_ann ;
 end if
@@ -2494,7 +2497,7 @@ end function
 
 public function boolean wf_asigna_factura_nc (string as_factura, integer ai_ann, string as_pedido);string ls_modelo, ls_unidad_peso, ls_unidad_producto,  ls_cuenta, ls_condicion, ls_traspaso, ls_marca, ls_tipo, ls_movimiento, ls_consignado, ls_a_nombre, ls_direccion, ls_despachado, &
 		ls_comentario, ls_pasaporte, ls_nave, ls_viaje, ls_guia, ls_producto, ls_descripcion, ls_unidad, ls_bodega, ls_ubicacion, ls_unidad_venta, ls_item, &
-		ls_origen, ls_destino, ls_transporte, ls_tamano_contenedor, ls_contenedor, ls_peso
+		ls_origen, ls_destino, ls_transporte, ls_tamano_contenedor, ls_contenedor, ls_peso, ls_via
 datetime ldt_fecha_despacho, ldt_fecha
 decimal{2} ld_limite, ld_gastos, ld_precio_mayor, ld_precio_menor, ld_monto, ld_monto_final , ld_monto_cargo, ld_costo_fob, ld_costo_cif, ld_cantidad, ld_precio_original, ld_costo_total, ld_precio, ld_descuento	, ld_saldo	
 decimal{3} ld_cubicaje, ld_peso, ld_peso_neto, ld_cubicaje_metros
@@ -2517,7 +2520,8 @@ long ll_cliente, ll_fila, ll_bultos, ll_bulto_ini, ll_bulto_fin, ll_bulto_origin
 		fatdiari.fact_comentario,   
          fatdiari.fact_no_traspaso,   
          fatdiari.fact_marca,   
-         fatdiari.fact_por_descuento		
+         fatdiari.fact_por_descuento,
+         fatdiari.fact_via
     INTO :ll_cliente,   
          :ls_cuenta,   
          :ls_condicion,   
@@ -2534,7 +2538,8 @@ long ll_cliente, ll_fila, ll_bultos, ll_bulto_ini, ll_bulto_fin, ll_bulto_origin
          :ls_comentario,   
 		:ls_traspaso,	
   		:ls_marca,
-    		:ld_descuento
+    		:ld_descuento,
+		:ls_via
     FROM fatdiari  
    WHERE ( fatdiari.fact_g_financiero = :str.g_financiero ) AND  
          ( fatdiari.fact_empresa = :str.empresa ) AND  
@@ -2571,7 +2576,8 @@ long ll_cliente, ll_fila, ll_bultos, ll_bulto_ini, ll_bulto_fin, ll_bulto_origin
 		dw_1.setitem(1,'fact_dias_pago',li_dias)	
 		dw_1.setitem(1,'fact_consignado',ls_consignado)	
 		dw_1.setitem(1,'fact_despachado',ls_despachado)	
-		dw_1.setitem(1,'fact_marca',ls_marca)	
+		dw_1.setitem(1,'fact_marca',ls_marca)
+		dw_1.setitem(1,'fact_via',ls_via)
 		dw_1.setitem(1,'fact_por_descuento',ld_descuento)	
 		dw_1.setitem(1,'fact_gastos_total',ld_gastos)	
 		dw_1.setitem(1,'fact_monto_fact_total',ld_monto)			
@@ -2773,12 +2779,30 @@ public subroutine wf_pasar_estructura (str_pase_pedido lstr_pedidos);istr_pedido
 end subroutine
 
 public function boolean wf_asigna_pedido (str_pase_pedido astr_pedidos);string ls_modelo, ls_cuenta, ls_condicion, ls_tipo, ls_movimiento, ls_consignado, ls_a_nombre, ls_direccion, ls_despachado, &
-		ls_comentario, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descripcion, ls_unidad, ls_bodega, ls_ubicacion, ls_unidad_venta, ls_item, ls_marca
+		ls_comentario, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descripcion, ls_unidad, ls_bodega, ls_ubicacion, &
+		ls_unidad_venta, ls_item, ls_marca,ls_via
 datetime ldt_fecha_despacho, ldt_fecha
 decimal{2} ld_bultos, ld_bultos_original, ld_saldo, ld_limite, ld_descuento, ld_gastos, ld_monto, ld_monto_final , ld_costo_fob, ld_costo_cif, ld_cantidad, ld_precio_original, ld_costo_total, ld_precio, ld_precio_recargo, ld_rec_especial		
 integer i, li_dias, li_vendedor, li_tipo, li_linea, li_index, li_fraccion, li_bultos, li_tipo_medida, li_bulto_inicio, li_bulto_fin
-long ll_cliente, ll_fila, ll_bultos
+long ll_cliente, ll_fila, ll_bultos, ll_existe_pedido
   
+//El numero de pedido de la factura es el mismo numero del pedido: se valida que no exista antes de iniciar el pase
+SELECT count(*)
+  INTO :ll_existe_pedido
+  FROM fatdiari
+ WHERE ( fatdiari.fact_g_financiero = :str.g_financiero ) AND
+       ( fatdiari.fact_empresa = :str.empresa ) AND
+       ( fatdiari.fact_no_pedido = :astr_pedidos.pedido ) AND
+       ( fatdiari.fact_ann = :ii_ann ) ;
+if sqlca.sqlcode = -1 then
+	gf_mensaje('','Error al Validar el Numero de Pedido '+sqlca.sqlerrtext,1,1,'E')
+	return false
+end if
+if ll_existe_pedido > 0 then
+	gf_mensaje('Atención Sr. Usuario','El número de pedido '+astr_pedidos.pedido+' ya existe en la facturación del año '+string(ii_ann)+'. No se puede pasar el pedido a factura.',1,1,'E')
+	return false
+end if
+
 datawindow = 1
 
 this.triggerevent('ue_adicionar')
@@ -2800,7 +2824,8 @@ this.triggerevent('ue_adicionar')
          fatpedid.pedi_pasaporte,   
          fatpedid.pedi_linea_aerea,
 		fatpedid.pedi_por_descuento,
-		fatpedid.pedi_marca
+		fatpedid.pedi_marca,
+		fatpedid.pedi_via
     INTO :ll_cliente,   
          :ls_cuenta,   
          :ls_condicion,   
@@ -2818,7 +2843,8 @@ this.triggerevent('ue_adicionar')
          :ls_pasaporte,   
          :ls_linea_aerea,
 		:ld_descuento,
-		:ls_marca
+		:ls_marca,
+		:ls_via
     FROM fatpedid 
    WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
          ( fatpedid.pedi_empresa = :str.empresa ) AND  
@@ -2842,7 +2868,18 @@ this.triggerevent('ue_adicionar')
 		dw_1.setitem(1,'fact_empresa',str.empresa)
 		dw_1.setitem(1,'fact_ann',ii_ann)
 		dw_1.setitem(1,'fact_fecha',date(gf_fecha_serv()))
-//		dw_1.setitem(1,'fact_fecha_despacho',ldt_fecha_despacho)	
+//		dw_1.setitem(1,'fact_fecha_despacho',ldt_fecha_despacho)
+		//Mismos valores iniciales que una factura nueva (ue_adicionar), que se pierden con dw_1.reset()
+		dw_1.setitem(1,'fact_fecha_despacho',date(gf_fecha_serv()))
+		dw_1.setitem(1,'fact_act_cliente',0)
+		dw_1.setitem(1,'fact_act_inventario',0)
+		dw_1.setitem(1,'fact_act_conta',0)
+		dw_1.setitem(1,'fact_pdt',0)
+		dw_1.setitem(1,'fact_metal_pendiente',ii_metal_pendiente)
+		if ii_metal_pendiente = 1 then
+			dw_1.setitem(1,'fact_cierre_de_metal',0)
+			dw_1.setitem(1,'fact_excluir_de_reporte',1)
+		end if
 		dw_1.setitem(1,'fact_tipo_venta',li_tipo) //exterior
 		dw_1.setitem(1,'fact_estado','A')
 		dw_1.setitem(1,'fact_usuario',str.usuario)	
@@ -2850,8 +2887,11 @@ this.triggerevent('ue_adicionar')
 		dw_1.setitem(1,'fact_tipo', is_tipo)
 		dw_1.setfocus()
 		dw_1.setcolumn('fact_ruc_cliente')
-		idec_gastos = 0
-		wf_orden_nueva()
+		
+		dw_1.setitem(1,'fact_via',ls_via)
+		//El numero de la factura es el del pedido (ya validado que no existe)
+		is_secuencia = astr_pedidos.pedido
+		is_pedido_origen = astr_pedidos.pedido
 		
 		dw_1.setitem(1,'fact_no_pedido',is_secuencia)
 		dw_1.setitem(1,'fact_ann',ii_ann)	
@@ -2862,6 +2902,8 @@ this.triggerevent('ue_adicionar')
 		dw_1.setitem(1,'fact_condicion_pago',ls_condicion)
 		dw_1.setitem(1,'fact_tipo_movimiento',ls_movimiento)
 		dw_1.setitem(1,'fact_dias_pago',li_dias)
+		//setitem no dispara itemchanged: se calcula aqui fact_fecha_fin_plazo
+		wf_setea_vencimiento()
 		dw_1.setitem(1,'fact_consignado',ls_consignado)
 		dw_1.setitem(1,'fact_a_nombre',ls_a_nombre)
 		dw_1.setitem(1,'fact_a_nombre_direccion',ls_direccion)
@@ -3095,7 +3137,7 @@ return true
 end function
 
 public function boolean wf_asigna_proforma (str_pase_proforma astr_proformas);string ls_modelo, ls_cuenta, ls_condicion, ls_tipo, ls_movimiento, ls_consignado, ls_a_nombre, ls_direccion, ls_despachado, &
-		ls_comentario, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descripcion, ls_unidad, ls_bodega, ls_ubicacion, ls_unidad_venta, ls_item, ls_marca
+		ls_comentario, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descripcion, ls_unidad, ls_bodega, ls_ubicacion, ls_unidad_venta, ls_item, ls_marca, ls_via
 datetime ldt_fecha_despacho, ldt_fecha, ldt_fecha_fin_plazo
 decimal{2} ld_bultos, ld_bultos_original, ld_saldo, ld_limite, ld_descuento, ld_gastos, ld_monto, ld_monto_final , ld_costo_fob, ld_costo_cif, ld_cantidad, ld_precio_original, ld_costo_total, ld_precio, ld_precio_recargo, ld_rec_especial		
 integer i, li_dias, li_vendedor, li_tipo, li_linea, li_index, li_fraccion, li_bultos, li_tipo_medida, li_bulto_inicio, li_bulto_fin
@@ -3122,7 +3164,8 @@ this.triggerevent('ue_adicionar')
          fatprofo.prof_pasaporte,   
          fatprofo.prof_linea_aerea,
 		fatprofo.prof_por_descuento,
-		fatprofo.prof_marca
+		fatprofo.prof_marca,
+		fatprofo.prof_via
     INTO :ll_cliente,   
          :ls_cuenta,   
          :ls_condicion,   
@@ -3140,7 +3183,8 @@ this.triggerevent('ue_adicionar')
          :ls_pasaporte,   
          :ls_linea_aerea,
 		:ld_descuento,
-		:ls_marca
+		:ls_marca,
+		:ls_via
     FROM fatprofo  
    WHERE ( fatprofo.prof_g_financiero = :str.g_financiero ) AND  
          ( fatprofo.prof_empresa = :str.empresa ) AND  
@@ -3196,6 +3240,7 @@ this.triggerevent('ue_adicionar')
 		dw_1.setitem(1,'fact_pasaporte',ls_pasaporte)
 		dw_1.setitem(1,'fact_linea_aerea',ls_linea_aerea)
 		dw_1.setitem(1,'fact_marca',ls_marca)
+		dw_1.setitem(1,'fact_via',ls_via)
 		dw_1.setitem(1,'vendedor',li_vendedor)
 		dw_1.setitem(1,'fact_por_descuento',ld_descuento)
 		dw_1.setitem(1,'fact_act_cliente',0)
@@ -4898,7 +4943,8 @@ if datawindow = 1 then
 	dw_1.setcolumn('fact_ruc_cliente')
 	idec_gastos = 0
 	idec_descuento = 0
-	//wf_orden_nueva()
+	is_pedido_origen = ''
+	//El numero se asigna desde FAAPARAM.FARA_ULT_ULTIMA_FACTURA al guardar (ue_aceptar)
 	dw_1.setitem(1,'fact_pdt', 0)	
 	wf_activa_campos(true)
 else
@@ -5407,7 +5453,7 @@ decimal  li_cantidad,li_cantid, li_cos_tran, ld_cantidad
 datetime ldt_fecha,ldt_fecha_real
 string   ls_documento,ls_aplic,ls_tipo,ls_medida,ls_producto,ls_concepto, fila, ls_conc,ls_error,ls_cuenta, ls_expresion, ls_doc
 Long		ll_found, ll_ann,ll_secuencia, ll_bultos, ll_lter 
-boolean  lb_existe, lb_entro, lb_borrar
+boolean  lb_existe, lb_entro, lb_borrar, lb_pedido_origen
 decimal{2} ldec_monto, ld_limite, ld_saldo, ld_porc
 decimal{3} ld_peso, ld_cubicaje, ld_cubicaje_metros
 
@@ -5456,37 +5502,32 @@ if dw_1.GetItemStatus(dw_1.getrow(),0,primary! ) = New! or &
 	
    indice = 1
 	
+	//Facturas directas: el numero de pedido se digita; si viene de un pedido ya esta asignado
 	if (dw_1.getitemString(1,"fact_no_pedido")) = '' or isnull(dw_1.getitemString(1,"fact_no_pedido")) then
 		gf_mensaje("Atencion Sr. Usuario","Debe Asignar un valor valido, Verifique.",1,1,"E")
 		sqlca.autocommit = true
 		return
 	end if	
 	
-	//Valida que no se duplique el pedido
-	li_existe = 1
-	ll_secuencia = long(is_secuencia)
-	do while li_existe > 0
-	 //Que busque solo si es newmodified
-	  SELECT count(*)  
-		 INTO :li_existe  
-		 FROM fatdiari  
-	   WHERE ( fatdiari.fact_g_financiero = :str.g_financiero ) AND  
-				( fatdiari.fact_empresa = :str.empresa ) AND  
-				( fatdiari.fact_no_pedido = :is_secuencia ) AND  
-				( fatdiari.fact_ann = :ii_ann ) ;
-			if sqlca.sqlcode = -1 then
-				gf_mensaje('','Error al Validar la Existencia '+sqlca.sqlerrtext,1,1,'E')
-			end if		
-			if li_existe > 0 then
-				ll_secuencia ++
-				is_secuencia = string(ll_secuencia)
-				lb_entro  = true			
-			end if			
-	loop		
-	
-	if lb_entro then
-		dw_1.setitem(1,'fact_no_pedido',is_secuencia)
-	   //Si se busca el numero de documento y existe, debe asignar el nuevo documento en el detalle de facturas y articulos
+	//Valida que no exista el numero (digitado o heredado del pedido): si existe, no se guarda
+	SELECT count(*)  
+	  INTO :li_existe  
+	  FROM fatdiari  
+	 WHERE ( fatdiari.fact_g_financiero = :str.g_financiero ) AND  
+			( fatdiari.fact_empresa = :str.empresa ) AND  
+			( fatdiari.fact_no_pedido = :is_secuencia ) AND  
+			( fatdiari.fact_ann = :ii_ann ) ;
+	if sqlca.sqlcode = -1 then
+		gf_mensaje('','Error al Validar la Existencia '+sqlca.sqlerrtext,1,1,'E')
+		rollback using sqlca;
+		sqlca.autocommit = true
+		return
+	end if
+	if li_existe > 0 then
+		gf_mensaje('Atención Sr. Usuario','El número de pedido '+is_secuencia+' ya existe en la facturación. No se puede guardar la factura.',1,1,'E')
+		rollback using sqlca;
+		sqlca.autocommit = true
+		return
 	end if
 	
 	
@@ -6200,7 +6241,7 @@ if dwo.name = 'b_copiar' then
 	select max(convert(numeric(10), fact_no_pedido ))
 	into	:ll_max
 	from fatdiari
-	where fact_g_financiero = :str.g_financiero and
+	where fact_no_pedido not like '%[^0-9]%' and fact_no_pedido <> '' and fact_g_financiero = :str.g_financiero and
 			fact_empresa		= :str.empresa and
 			fact_ann				= :li_ann and
 			fact_pdt = 0;
@@ -6581,14 +6622,7 @@ case	'fact_no_factura'
 
 		ls_codigo = this.getitemstring(1,'fact_no_pedido')
 		
-		for i = 1 to len(ls_codigo)
-			ls_caracter = mid(ls_codigo,i,1)
-			if not isnumber(ls_caracter) then
-				gf_mensaje('','Numero de Pedido Invalido, Verifique !!!',1,1,'E')
-				this.setitem(1,'fact_no_pedido','')
-				return 2
-			end if
-		next
+		//El numero puede llevar el id del usuario como prefijo (letras y digitos): ya no se exige que sea numerico
 		
 		is_secuencia = ls_codigo
 		dw_2.object.cargos.expression = "'"+string(0.00,'#,##0.00')+"'"	//Para blanquear los cargos
@@ -8759,7 +8793,7 @@ string pointer = "HyperLink!"
 boolean flatstyle = true
 string picturename = "Retrieve!"
 alignment htextalign = left!
-string powertiptext = "Pasar Pedidos..."
+string powertiptext = "Pasar Proformas ..."
 end type
 
 event clicked;// **** Proforma a Factura ****
@@ -9785,7 +9819,7 @@ if dwo.name = 'cp_profo' then
 			select max(convert(numeric(10), fact_no_pedido ))
 			into	:ll_max
 			from fatdiari
-			where fact_g_financiero = :str.g_financiero and
+			where fact_no_pedido not like '%[^0-9]%' and fact_no_pedido <> '' and fact_g_financiero = :str.g_financiero and
 					fact_empresa		= :str.empresa and
 					fact_ann				= :li_ann and
 					fact_pdt = 0 ;

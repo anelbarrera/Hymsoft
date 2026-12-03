@@ -1,0 +1,15 @@
+﻿# Archivos binarios y compilados de PowerBuilder
+*.pbl
+*.pbd
+*.exe
+*.dll
+*.bak
+*.log
+
+# Carpetas temporales o de compilación
+bin/
+obj/
+.git/
+
+# Opcional: Descomenta la siguiente línea (quita el #) si tienes muchos DataWindows pesados y quieres ahorrar más tokens
+# *.srd

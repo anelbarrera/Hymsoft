@@ -42,11 +42,7 @@
       <!-- 1. FACTURACIÓN Y ENTRADAS                                         -->
       <!-- ================================================================= -->
       <Category Text="Facturación" Tag="CAT_FACTURAS_ENTRADAS">      
-        <Panel Text="Ventas" Tag="PAN_VENTAS">
-          <LargeButton Text="Captura" 
-                       PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\InvoiceNew_16.png" 
-                       Clicked="ue_ribbon_click" 
-                       Tag="BTN_CAPTURA" />
+        <Panel Text="Ventas" Tag="PAN_VENTAS">          
           <LargeButton Text="Factura Directa" 
                        PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\InvoiceDirect_16.png" 
                        Clicked="ue_ribbon_click" 
@@ -63,6 +59,10 @@
                        PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\Proforma_16.png" 
                        Clicked="ue_ribbon_click" 
                        Tag="BTN_PROFORMAS" />		
+		<LargeButton Text="Facturas" 
+                       PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\InvoiceNew_16.png" 
+                       Clicked="ue_ribbon_click" 
+                       Tag="BTN_CAPTURA" />					   
         </Panel>
         
         <Panel Text="Devolución" Tag="PAN_DEVOLUCION">
