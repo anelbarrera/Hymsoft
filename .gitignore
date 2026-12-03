@@ -8,3 +8,4 @@
 *.opt
 Hymsoft_cloud/*.zip
 Hymsoft_cloud/*.exe
+.pb/
