@@ -92,6 +92,7 @@ decimal{8} id_precio, id_precio_prod, id_costo_cif, id_costo_fob
 decimal{2} idec_gastos, id_credito_adicional, id_porc_descuento, id_porc_maximo, id_costo_total, idec_descuento
 datawindowchild idwc_cliente, idwc_tipo, idwc_vendedores, idwc_dias, idwc_formatos
 integer ii_metal_pendiente
+boolean ib_numero_auto = false
 Integer MODE_ANSI = 1
 Integer Handler, ii_bodegas_definidas
 str_pase_proforma istr_proformas
@@ -138,29 +139,57 @@ str.frame.setmicrohelp('Captura de Pedidos')
 return true
 end function
 
-public function boolean wf_orden_nueva ();long ll_max
-integer li_ann
+public function boolean wf_orden_nueva ();string ls_pedido, ls_coltype
+integer li_largo
 
-//li_ann = year(date(gf_fecha_serv()))
+//Reserva el siguiente numero de pedido desde FAAPARAM.FARA_ULT_PEDIDO.
+//Debe llamarse con sqlca.autocommit = false: el UPDATE bloquea el registro de
+//FAAPARAM hasta que quien llama haga commit o rollback, asi dos usuarios
+//no pueden obtener el mismo numero y, si el guardado falla, la secuencia
+//vuelve a su valor anterior.
+UPDATE faaparam
+   SET fara_ult_pedido = isnull(fara_ult_pedido,0) + 1
+ WHERE ( faaparam.fara_g_financiero = :str.g_financiero ) AND
+       ( faaparam.fara_empresa = :str.empresa ) ;
+if sqlca.sqlcode = -1 then
+	gf_mensaje('','Error al Actualizar Secuencia de Pedidos '+sqlca.sqlerrtext,1,1,'E')
+	return false
+end if
+if sqlca.sqlnrows <> 1 then
+	gf_mensaje('','No existe el registro de parametros (FAAPARAM) para el grupo y la empresa.',1,1,'E')
+	return false
+end if
 
-select max(convert(numeric(10), pedi_no_pedido ))
-into	:ll_max
-from fatpedid
-where pedi_g_financiero = :str.g_financiero and
-		pedi_empresa		= :str.empresa and
-		pedi_ann				= :ii_ann ;
-	if sqlca.sqlcode = -1  then
-		gf_mensaje('','Error al Buscar Secuencia '+sqlca.sqlerrtext,1,1,'E')		
+SELECT ltrim(rtrim(convert(varchar(20), faaparam.fara_ult_pedido)))
+  INTO :ls_pedido
+  FROM faaparam
+ WHERE ( faaparam.fara_g_financiero = :str.g_financiero ) AND
+       ( faaparam.fara_empresa = :str.empresa ) ;
+if sqlca.sqlcode = -1 or isnull(ls_pedido) or ls_pedido = '' then
+	gf_mensaje('','Error al Buscar Secuencia de Pedidos '+sqlca.sqlerrtext,1,1,'E')
+	return false
+end if
+
+//Se antepone al numero el id del usuario logueado
+if isnull(str.usuario) or trim(str.usuario) = '' then
+	gf_mensaje('','No se pudo determinar el usuario logueado para armar el numero de pedido.',1,1,'E')
+	return false
+end if
+ls_pedido = Upper(trim(str.usuario)) + ls_pedido
+
+//Valida que el numero con el prefijo quepa en la columna
+ls_coltype = lower(dw_1.describe("pedi_no_pedido.coltype"))
+if pos(ls_coltype,'char(') > 0 then
+	li_largo = integer(mid(ls_coltype, pos(ls_coltype,'(') + 1, pos(ls_coltype,')') - pos(ls_coltype,'(') - 1))
+	if li_largo > 0 and len(ls_pedido) > li_largo then
+		gf_mensaje('','El numero de pedido '+ls_pedido+' excede el largo de la columna ('+string(li_largo)+'). Amplie la columna o use un id de usuario mas corto.',1,1,'E')
 		return false
 	end if
-	
-	if isnull(ll_max) then ll_max = 0
-	
-	ll_max ++
-	
-	dw_1.setitem(1,'pedi_no_pedido',string(ll_max))
-	
-	is_secuencia = string(ll_max)	
+end if
+
+dw_1.setitem(1,'pedi_no_pedido',ls_pedido)
+is_secuencia = ls_pedido
+ib_numero_auto = true
 return true
 end function
 
@@ -751,7 +780,9 @@ this.triggerevent('ue_adicionar')
 		idec_gastos = 0
 		//wf_orden_nueva()
 		
-		dw_1.setitem(1,'pedi_no_pedido',is_secuencia)
+		is_secuencia = ''
+		ib_numero_auto = false
+		dw_1.setitem(1,'pedi_no_pedido','')	//Se asigna desde FAAPARAM al guardar
 		dw_1.setitem(1,'pedi_ann',ii_ann)	
 		dw_1.setitem(1,'pedi_no_proforma',astr_proformas.proforma)
 		dw_1.setitem(1,'pedi_ann_proforma',astr_proformas.ann)
@@ -1097,7 +1128,8 @@ if datawindow = 1 then
 	dw_1.setfocus()
 	dw_1.setcolumn('pedi_ruc_cliente')
 	idec_gastos = 0
-	//wf_orden_nueva()
+	ib_numero_auto = false
+	//El numero se asigna desde FAAPARAM.FARA_ULT_PEDIDO al guardar (ue_aceptar)
 else
 	if dw_1.rowcount() > 0 then
 		if (dw_1.getitemString(1,"pedi_estado")) <> 'A' then
@@ -1393,6 +1425,7 @@ datetime ldt_fecha,ldt_fecha_real
 string   ls_documento,ls_aplic,ls_tipo,ls_medida,ls_producto,ls_concepto, fila, ls_conc,ls_error,ls_cuenta, ls_expresion, ls_doc
 Long		ll_found, ll_ann,ll_secuencia, ll_bultos, ll_lter 
 boolean  lb_existe, lb_entro
+string   ls_prefijo
 decimal{2} ldec_monto, ld_limite, ld_saldo
 decimal{3} ld_peso, ld_cubicaje
 
@@ -1429,15 +1462,23 @@ if dw_1.GetItemStatus(dw_1.getrow(),0,primary! ) = New! or &
 	
    indice = 1
 	
+	//Si el numero reservado en un intento anterior se perdio por un rollback, se descarta y se reserva uno nuevo
+	if ib_numero_auto then dw_1.setitem(1,"pedi_no_pedido",'')
+	
+	//El numero se toma de FAAPARAM.FARA_ULT_PEDIDO cuando no fue digitado
 	if (dw_1.getitemString(1,"pedi_no_pedido")) = '' or isnull(dw_1.getitemString(1,"pedi_no_pedido")) then
-		gf_mensaje("Atencion Sr. Usuario","Debe Asignar un valor valido, Verifique.",1,1,"E")
-		sqlca.autocommit = true
-		return
+		if not wf_orden_nueva() then
+			rollback using sqlca;
+			sqlca.autocommit = true
+			return
+		end if
 	end if	
 	
 	//Valida que no se duplique el pedido
 	li_existe = 1
-	ll_secuencia = long(is_secuencia)
+	//Si el numero se genero con el id del usuario, la parte numerica es lo que sigue al prefijo
+	if ib_numero_auto then ls_prefijo = trim(str.usuario) else ls_prefijo = ''
+	ll_secuencia = long(mid(is_secuencia, len(ls_prefijo) + 1))
 	do while li_existe > 0
 	 //Que busque solo si es newmodified
 	  SELECT count(*)  
@@ -1452,7 +1493,7 @@ if dw_1.GetItemStatus(dw_1.getrow(),0,primary! ) = New! or &
 			end if		
 			if li_existe > 0 then
 				ll_secuencia ++
-				is_secuencia = string(ll_secuencia)
+				is_secuencia = ls_prefijo + string(ll_secuencia)
 				lb_entro  = true			
 			end if			
 	loop		
@@ -3917,7 +3958,6 @@ fontfamily fontfamily = swiss!
 string facename = "Arial"
 string pointer = "HyperLink!"
 boolean flatstyle = true
-boolean originalsize = true
 string picturename = "Retrieve!"
 alignment htextalign = left!
 end type

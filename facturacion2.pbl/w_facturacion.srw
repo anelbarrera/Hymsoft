@@ -8759,10 +8759,12 @@ string pointer = "HyperLink!"
 boolean flatstyle = true
 string picturename = "Retrieve!"
 alignment htextalign = left!
-string powertiptext = "Pasar Proformas ..."
+string powertiptext = "Pasar Pedidos..."
 end type
 
-event clicked;str_pase_proforma lstr_proformas
+event clicked;// **** Proforma a Factura ****
+
+/* str_pase_proforma lstr_proformas
 istr_proformas = lstr_proformas
 ib_rebajar_proforma = false
 pb_prefactura.enabled = false
@@ -8776,8 +8778,19 @@ if not isvalid(istr_proformas) then
 end if
 
 wf_asigna_proforma(istr_proformas)
+*/
+// ***** Pedido a Factura *****
+str_pase_pedido lstr_pedidos
+istr_pedidos = lstr_pedidos
 
+pb_prefactura.enabled = false
 
+openwithparm(w_pasar_pedidos, istr_pedidos) 
+if not isvalid(istr_pedidos) then 
+	pb_prefactura.enabled = true
+	return
+end if
+wf_asigna_pedido(istr_pedidos)
 end event
 
 type cb_4 from commandbutton within w_facturacion

@@ -39,6 +39,10 @@ str_tr_param str_param
 str_fa_carg_ped str_formato
 str_aplica_links str_aplica_links
 str_fa_carg_ped str_pedi
+str_in_parametros str_in
+Integer ii_no_integra_factura
+Long il_captura_quilate
+String is_para_ctrl_existencia,is_costo_de_prod_o_bodega,is_tipo_inve
 end variables
 
 forward prototypes
@@ -49,6 +53,7 @@ public subroutine wf_configurar_panel_acciones (boolean ab_nuevo, boolean ab_gua
 public function integer wf_set_category_visible (string as_tag, boolean ab_visible)
 public subroutine wf_selec_formato (ref integer ai_existe, ref boolean ab_aceptar, ref string as_tipo_formato, ref string as_forma_formato)
 public function boolean wf_habilitar_factura ()
+public subroutine wf_in_param ()
 end prototypes
 
 event ue_quitar_menu();// Desvincular el menú de Windows de la ventana MDI
@@ -315,6 +320,17 @@ If is_user <> 'yes' then	//Si no pasó por control de modificaciones
 end if
 Return true
 end function
+
+public subroutine wf_in_param ();string ls_titulo_kardex
+  SELECT para_captura_quilate,Isnull(inaparam.para_titulo_kardex,''),
+		   Isnull(inaparam.para_costo_aplicado,''),isnull(para_uso_desglose,'N'),
+			isnull(para_codigo_menu_acc,'XY'),isNull(para_integrado_factura,0),isNull(para_control_existencia,'P'),isNull(para_anio,0)
+    INTO :il_captura_quilate,:ls_titulo_kardex,:is_costo_de_prod_o_bodega,
+	  	   :is_tipo_inve,:str_in.codigo_menu_acc,:ii_no_integra_factura,:is_para_ctrl_existencia,:str_in.year
+    FROM inaparam
+    WHERE (para_g_financiero = :str.g_financiero AND
+  		  para_empresa = :str.empresa);
+end subroutine
 
 on w_hs_frame.create
 int iCurrent
@@ -922,11 +938,22 @@ Choose Case ls_tag
 			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
 		END IF			
 		Parent.SetRedraw ( True )
-    Case "BTN_PEND_REACTIVAR_FACT"
-		 messagebox('','Reactivar Factura')
-//        OpenSheet(w_proc_reactivar_factura, parent, 0, Layered!)
-//        parent.Post Event ue_evaluar_panel_acciones()
-
+    Case "BTN_INV_CAMBIO_COD_ERRADO"
+		Parent.SetRedraw ( false )
+		OpenSheetWithParm(w_in_ma_cambiar_codigo,ls_tag,Parent, 0, Original!)
+		IF IsValid(w_in_ma_cambiar_codigo) THEN
+			w_in_ma_cambiar_codigo.Tag = ls_tag
+			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF			
+		Parent.SetRedraw ( True )
+	Case 'BTN_INV_CAMBIO_UM'
+		Parent.SetRedraw ( false )
+		OpenSheetWithParm(w_in_ma_cambiar_unidad,ls_tag,Parent, 0, Original!)
+		IF IsValid(w_in_ma_cambiar_unidad) THEN
+			w_in_ma_cambiar_unidad.Tag = ls_tag
+			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF			
+		Parent.SetRedraw ( True )		
     Case "BTN_PEND_ACT_CLIENTES"
 //        OpenSheet(w_proc_act_clientes, parent, 0, Layered!)
 //        parent.Post Event ue_evaluar_panel_acciones()
@@ -1431,6 +1458,57 @@ Choose Case ls_tag
 						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
 			 	END IF					
 	        	parent.Post Event ue_evaluar_panel_acciones()
+		Case 'BTN_INV_AJ_EXIST_COSTO_PREL'			 
+			OpenSheetWithParm(w_in_ajuste_exit_costo_previo,ls_tag,parent,0,original!)
+			IF IsValid(w_in_ajuste_exit_costo_previo) THEN
+						w_in_ajuste_exit_costo_previo.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()
+		Case 'BTN_INV_AJ_EXIST_COSTO'
+			OpenSheetWithParm(w_in_ajuste_exit_costo,ls_tag,parent,0,original!)
+			IF IsValid(w_in_ajuste_exit_costo) THEN
+						w_in_ajuste_exit_costo.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()
+			 
+		 Case 'BTN_INV_AJ_COSTOS'
+			OpenSheetWithParm(w_in_ajuste_costos,ls_tag,parent,0,original!)
+			IF IsValid(w_in_ajuste_costos) THEN
+						w_in_ajuste_costos.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()		
+			
+		Case 'BTN_INV_AJ_PRECIOS'
+			OpenSheetWithParm(w_in_ajuste_precios,ls_tag,parent,0,original!)
+			IF IsValid(w_in_ajuste_precios) THEN
+						w_in_ajuste_precios.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()	
+		Case 'BTN_INV_AJ_ACT_COSTOS'
+			OpenSheetWithParm(w_in_datos_costo,ls_tag,parent,0,original!)
+			IF IsValid(w_in_datos_costo) THEN
+						w_in_datos_costo.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()
+		Case 'BTN_INV_AJ_GEN_PREL'
+			OpenSheetWithParm(w_in_generacion_ajustes_previo,ls_tag,parent,0,original!)
+			IF IsValid(w_in_generacion_ajustes_previo) THEN
+						w_in_generacion_ajustes_previo.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()	
+		Case 'BTN_INV_AJ_GEN_AUTO'
+			OpenSheetWithParm(w_in_generacion_ajustes,ls_tag,parent,0,original!)
+			IF IsValid(w_in_generacion_ajustes) THEN
+						w_in_generacion_ajustes.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()			
 End Choose
 end event
 

@@ -10,7 +10,6 @@ integer width = 1417
 integer height = 1108
 boolean titlebar = true
 string title = "Cargos del Pedido"
-boolean controlmenu = true
 windowtype windowtype = response!
 long backcolor = 67108864
 dw_1 dw_1
@@ -61,6 +60,23 @@ end if
 
 
  
+end event
+
+event close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+ 
+end event
+
+event closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
 end event
 
 type dw_1 from datawindow within w_cargos_ped
