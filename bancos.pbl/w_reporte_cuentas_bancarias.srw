@@ -30,6 +30,8 @@ integer y = 0
 integer width = 5061
 integer height = 2680
 string title = "Consulta de Saldos Bancarios"
+string menuname = "m_hs"
+boolean controlmenu = false
 long backcolor = 12639424
 windowanimationstyle openanimation = rightroll!
 windowanimationstyle closeanimation = rightslide!
@@ -81,6 +83,8 @@ end function
 on w_reporte_cuentas_bancarias.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.st_sel_marca=create st_sel_marca
 this.ddlb_1=create ddlb_1
 this.dw_2=create dw_2
@@ -189,6 +193,9 @@ event open;call super::open;//str_informe = Message.PowerObjectParm
 //this.x = 805
 //this.width  = 2680// this.width - 99
 //this.height = this.height - 90
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 end event
 
 event ue_print;//override
@@ -198,6 +205,26 @@ dw_3.filter()
 OpenWithParm(w_dw_print_options, dw_3)
 If Message.DoubleParm = -1 Then Return
 dw_3.Print(True)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_reporte_cuentas_bancarias

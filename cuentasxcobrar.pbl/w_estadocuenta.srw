@@ -96,6 +96,7 @@ integer y = 260
 integer width = 2482
 integer height = 1280
 string title = "Emision de Estados de Cuentas"
+boolean controlmenu = false
 windowtype windowtype = popup!
 long backcolor = 12639424
 string icon = "AppIcon!"
@@ -545,7 +546,10 @@ sqlca.autocommit = true
 istr_formato = Message.PowerObjectParm
 
 lstr_rangfech.tipo_bd = istr_formato.tipo_bd
-
+ 
+IF Trim(istr_formato.tag) <> "" THEN
+	This.Tag = Trim(istr_formato.tag)
+END IF
 //messagebox('istr_formato.tipo_bd',istr_formato.tipo_bd)
 SELECT isnull(ccmparam.para_tipo_busqueda,'S'),
        isnull(ccmparam.para_fecha_estado_cuenta,'2'),
@@ -1155,6 +1159,10 @@ end event
 
 event closequery;call super::closequery;string ls_error
 
+constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+
 //Elimina las tablas temporales 
   DELETE FROM ccatpan  
    WHERE ( ccatpan.tpan_g_financiero = :str.g_financiero ) AND  
@@ -1193,6 +1201,21 @@ WHERE ( cchestado.est_g_financiero =:str.g_financiero  ) AND
 if sqlca.sqlcode = -1 then
 	mensaje('Error','Error eliminando de cchestado','')
 end if
+
+This.SetRedraw(false)
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_nom_ventana from w_cc_padre_rango_fecha`st_nom_ventana within w_estadocuenta

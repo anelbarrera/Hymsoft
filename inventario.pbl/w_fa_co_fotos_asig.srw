@@ -205,6 +205,10 @@ string ls_mid
 THIS.SetToolbar(1, true, alignattop!)
 THIS.SetToolbarPos(1, 1, 50, false)
 
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
+
 dw = dw_1
 //This.SetRedraw(False)
 This.Hide()
@@ -429,6 +433,7 @@ end event
 event activate;call super::activate;//if not isvalid(m_fa_rep) then
 //	this.changemenu(m_fa_rep)
 //end if
+gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 event close;call super::close;

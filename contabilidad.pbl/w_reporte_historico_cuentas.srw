@@ -247,6 +247,9 @@ dw_1.height = this.height - 378
 end event
 
 event open;call super::open;//str_informe = Message.PowerObjectParm
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 this.y = 0
 this.x = 805
 //this.width  = 2680// this.width - 99
@@ -263,12 +266,21 @@ end event
 
 event close;Window lw_frame
 
+setredraw(false)
 lw_frame = ParentWindow()
-
 If IsValid(lw_frame) Then
-   lw_frame.PostEvent("ue_sheet_closed")
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
  End If
- Close(this)
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_reporte_historico_cuentas
@@ -798,6 +810,7 @@ dw_1.setfocus()
 end event
 
 type cb_2 from commandbutton within w_reporte_historico_cuentas
+boolean visible = false
 integer x = 4009
 integer y = 36
 integer width = 343

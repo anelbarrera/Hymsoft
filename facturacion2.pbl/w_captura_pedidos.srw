@@ -57,6 +57,7 @@ windowanimationstyle openanimation = rightslide!
 windowanimationstyle closeanimation = leftslide!
 event ue_syscommand pbm_syscommand
 event ue_aceptar_por_linea ( )
+event ue_aprobar_pedido ( )
 dw_2 dw_2
 dw_3 dw_3
 cb_1 cb_1
@@ -122,6 +123,71 @@ event ue_syscommand;call super::ue_syscommand;if commandtype = 61536 then
 end if
 end event
 
+event ue_aprobar_pedido();//Se Valida si el Usuario Tiene Derecho para Aprobar los Pedidos o No
+string  ls_pedido
+integer li_existe,li_ped_orden,li_ann
+datawindow ldw_1
+
+ldw_1 = dw_1
+
+if ldw_1.Rowcount() = 0 then return
+
+li_ped_orden = ldw_1.GetitemNumber(ldw_1.Getrow(),"pedi_estado_pedido")
+
+if IsNull(li_ped_orden) then li_ped_orden = 0
+
+if pos(Upper(str.empr_acceso_especial),'ACISA,') > 0 then
+	if li_ped_orden <> 1 then
+		messagebox('Atención ','El Pedido no puede ser aprobado hasta que No haya sido impresa la Orden de Pedido...ok ...!')
+		return
+	end if
+end if
+
+ls_pedido = ldw_1.GetitemString(ldw_1.Getrow(),"pedi_no_pedido")
+li_ann    = ldw_1.GetItemNumber(ldw_1.Getrow(),"pedi_ann")
+ 
+if ls_pedido <> '0' and ls_pedido <> '' then
+	openWithParm(w_fa_man_clave_pedido,this)
+
+//	messagebox("Retorno",is_user)
+	
+	if is_user <> '*' then		
+		dw_1.retrieve(str.g_financiero,str.empresa,ls_pedido,li_ann)		//Para que no mande rowchanged
+		ldw_1.SetItem(ldw_1.Getrow(),"pedi_estado","R")
+		ldw_1.SetItem(ldw_1.Getrow(),"pedi_autorizacion",is_user)
+		ldw_1.SetItem(ldw_1.Getrow(),"pendiente",0)
+		
+	  SELECT count(1)  
+		 INTO :li_existe  
+		 FROM fatpedid  
+		WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
+				( fatpedid.pedi_empresa = :str.empresa ) AND  
+				( fatpedid.pedi_no_pedido = :ls_pedido ) AND  
+				( fatpedid.pedi_ann = :li_ann )   ;
+				
+		if sqlca.sqlcode = -1 then
+			mensaje("Aviso","Error al Validar Existencia del Pedido",sqlca.sqlerrtext)
+			return
+		end if
+	
+		if li_existe > 0 then			
+			if ldw_1.update() = -1 then
+				mensaje("Atención","Error al Aprobar el Pedido",sqlca.sqlerrtext)
+				rollback;
+			else
+				commit;
+			end if
+		end if
+
+		
+		//gf_mensaje("","Al Salvar, El Pedido Quedará Aprobada Para Generar Lista de Empaque",1,1,"E")
+	 // 	m_fa_principal.m_archivo.m_guardar.enabled = true
+	end if
+else
+	gf_mensaje("","No se puede aprobar el pedido, Verifique",1,1,"E")
+end if
+end event
+
 public function boolean wf_recupera ();long ll_fila, ll_recuperados
 
 str.frame.setmicrohelp('Espere mientras se recuperan los registros...')
@@ -176,7 +242,7 @@ if isnull(str.usuario) or trim(str.usuario) = '' then
 	gf_mensaje('','No se pudo determinar el usuario logueado para armar el numero de pedido.',1,1,'E')
 	return false
 end if
-ls_pedido = trim(str.usuario) + ls_pedido
+ls_pedido = trim(UPPER(str.usuario)) + ls_pedido
 
 //Valida que el numero con el prefijo quepa en la columna
 ls_coltype = lower(dw_1.describe("pedi_no_pedido.coltype"))
@@ -3446,7 +3512,7 @@ string ls_detalle, ls_factura
 			  UPDATE fadpedid  
 			  SET	dped_lote = convert(varchar(20), fadpedid.dped_cantidad),
 			  		dped_cantidad = 0,   
-					dped_cantidad_fraccion = 0  
+					dped_fraccion = 0  
 			WHERE ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
 					( fadpedid.dped_empresa = :str.empresa ) AND  
 					( fadpedid.dped_no_pedido = :is_secuencia ) AND  
@@ -3683,39 +3749,51 @@ end if
 	
 	//Busca el detalle de la orden
 		DECLARE fac_deta CURSOR FOR  
-		  SELECT fadpedid.dped_codigo_item,   
-				sum( dped_monto_final ) monto_final,   
-				sum( dped_cantidad_fraccion ) fraccion,   
-				max(medi_tipo_medida) tipo_medida,   
-				case when max(medi_tipo_medida) = 5 then max(inmprodu.prod_descripcion_dos) else case when max(inmprodu.prod_division) = '004' then max(cragrupo.agru_descripcion_grupo) else max(cradivis.adiv_nombre_trafico) end end dped_descripcion_alterna,
-				sum( case when dped_cantidad < 0 and dped_rebajar = 0 then 0 else  case when medi_tipo_medida = 10 then 0 else dped_cantidad end end ) cantidad,   
-				sum( case when dped_cantidad < 0 and dped_rebajar = 0 then 0 else  case when medi_tipo_medida <> 10 then 0 else dped_cantidad end end ) cantidad_pz , 
-			   max(inmprodu.prod_division) division,			
-				max(inmprodu.prod_grupo) grupo,
-				max(inmprodu.prod_producto_dos) prod_original
-		 FROM fadpedid,   
-				inamedid,
-				inmprodu,
-				inaaranc,
-				cradivis,
-				cragrupo
-		WHERE ( fadpedid.dped_g_financiero = inmprodu.prod_g_financiero ) AND
-				( fadpedid.dped_empresa = inmprodu.prod_empresa ) AND
-				( fadpedid.dped_codigo_item = inmprodu.prod_producto ) AND
-				( cradivis.adiv_g_financiero = inmprodu.prod_g_financiero ) AND
-				( cradivis.adiv_empresa = inmprodu.prod_empresa ) AND
-				( cradivis.adiv_codigo_div = inmprodu.prod_division ) AND								
-				( cragrupo.agru_g_financiero =* inmprodu.prod_g_financiero ) AND
-				( cragrupo.agru_empresa =* inmprodu.prod_empresa ) AND
-				( cragrupo.agru_codigo_div =* inmprodu.prod_division ) AND				
-				( cragrupo.agru_codigo_grupo =* inmprodu.prod_grupo ) AND							
-				( inmprodu.prod_arancel = inaaranc.aran_arancel ) AND				
-				( fadpedid.dped_unidad_venta = inamedid.medi_medida ) and  
-				( ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
-				( fadpedid.dped_empresa = :str.empresa ) AND  
-				( fadpedid.dped_no_pedido = :ls_pedido ) AND  
-				( fadpedid.dped_ann = :li_ann ) )   
-		GROUP BY fadpedid.dped_codigo_item   ;
+		SELECT  d.dped_codigo_item,
+        SUM(d.dped_monto_final)        AS monto_final,
+        SUM(d.dped_fraccion)  AS fraccion,
+        MAX(m.medi_tipo_medida)        AS tipo_medida,
+        CASE
+            WHEN MAX(m.medi_tipo_medida) = 5   THEN MAX(p.prod_descripcion_dos)
+            WHEN MAX(p.prod_division) = '004'  THEN MAX(g.agru_descripcion_grupo)
+            ELSE MAX(dv.adiv_nombre_trafico)
+        END                            AS dped_descripcion_alterna,
+        SUM(CASE
+                WHEN d.dped_cantidad < 0 AND d.dped_rebajar = 0 THEN 0
+                WHEN m.medi_tipo_medida = 10 THEN 0
+                ELSE d.dped_cantidad
+            END)                       AS cantidad,
+        SUM(CASE
+                WHEN d.dped_cantidad < 0 AND d.dped_rebajar = 0 THEN 0
+                WHEN m.medi_tipo_medida <> 10 THEN 0
+                ELSE d.dped_cantidad
+            END)                       AS cantidad_pz,
+        MAX(p.prod_division)           AS division,
+        MAX(p.prod_grupo)              AS grupo,
+        MAX(p.prod_producto_dos)       AS prod_original
+		  FROM    fadpedid d
+        INNER JOIN inmprodu p
+                ON  p.prod_g_financiero = d.dped_g_financiero
+                AND p.prod_empresa      = d.dped_empresa
+                AND p.prod_producto     = d.dped_codigo_item
+        INNER JOIN inamedid m
+                ON  m.medi_medida       = d.dped_unidad_venta
+        INNER JOIN inaaranc a
+                ON  a.aran_arancel      = p.prod_arancel
+        INNER JOIN cradivis dv
+                ON  dv.adiv_g_financiero = p.prod_g_financiero
+                AND dv.adiv_empresa      = p.prod_empresa
+                AND dv.adiv_codigo_div   = p.prod_division
+        LEFT JOIN cragrupo g
+                ON  g.agru_g_financiero = p.prod_g_financiero
+                AND g.agru_empresa      = p.prod_empresa
+                AND g.agru_codigo_div   = p.prod_division
+                AND g.agru_codigo_grupo = p.prod_grupo
+		WHERE   d.dped_g_financiero = :str.g_financiero
+  		AND   d.dped_empresa      = :str.empresa
+  		AND   d.dped_no_pedido    = :ls_pedido
+  		AND   d.dped_ann          = :li_ann
+		GROUP BY d.dped_codigo_item;
 		if sqlca.sqlcode = -1 then
 			gf_mensaje('','Error al declarar cursor detalle'+sqlca.sqlerrtext,1,1,'E')
 		end if

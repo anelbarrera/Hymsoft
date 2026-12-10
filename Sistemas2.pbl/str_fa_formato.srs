@@ -5,5 +5,6 @@ global type str_fa_formato from structure
 	string		tipo_formato
 	string		captura_o_para
 	string		producto
+	string		tag
 end type
 

@@ -380,6 +380,9 @@ event open;call super::open;//this.width = str.frame.WorkSpaceWidth() - 35
 //cbx_1.checked = true
 gf_center_win(this)
 //w_hs_frame.Post Event ue_evaluar_panel_acciones()
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 end event
 
 event close;call super::close;
@@ -397,6 +400,9 @@ end event
 event closequery;call super::closequery;setredraw(false)
 constant int SW_HIDE = 0
 ShowWindow(Handle(this), SW_HIDE)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_parametros_salidas

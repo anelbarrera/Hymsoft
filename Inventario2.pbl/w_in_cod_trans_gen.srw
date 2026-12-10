@@ -723,16 +723,17 @@ end event
 
 event open;call super::open; //wf_set_panel_visible("PAN_ACCIONES_CAT5", False)
  
- w_hs_frame lw_frame
+// w_hs_frame lw_frame
 
 
 
-If IsValid(lw_frame) Then
-   lw_frame.wf_set_panel_visible("PAN_ACCIONES_CAT3", False) 
- End If
+//If IsValid(lw_frame) Then
+//   lw_frame.wf_set_panel_visible("PAN_ACCIONES_CAT3", False) 
+// End If
+
 sqlca.autocommit=true
 str_opcion = Message.PowerObjectParm
-
+This.Tag = str_opcion.tag
 This.Title = str_opcion.titulo_ventana
 dw1=tab_1.tabpage_1.dw_buscar
 dw2=tab_1.tabpage_1.dw_consulta
@@ -853,6 +854,9 @@ event closequery;call super::closequery;constant int SW_HIDE = 0
 ShowWindow(Handle(this), SW_HIDE)
 
 This.SetRedraw(false)
+end event
+
+event activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_in_padre_reportes`st_ayuda within w_in_cod_trans_gen

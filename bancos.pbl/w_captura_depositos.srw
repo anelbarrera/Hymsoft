@@ -396,9 +396,14 @@ end event
 event key;//override
 end event
 
-event close; 
+event close;Window lw_frame
 
-w_hs_frame.Post Event ue_evaluar_panel_acciones()
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
 end event
 
 event ue_hay_data;//Override
@@ -417,7 +422,9 @@ this.y = 0
 this.x = 0
 
 This.Icon = str.icono
-
+IF Trim(message.stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
 this.postevent("ue_post_open")
 
 
@@ -739,6 +746,15 @@ if datawindow = 1 then
 			this.triggerevent('ue_adicionar')			
 	end if
 end if
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_nom_ventana from w_fa_padre`st_nom_ventana within w_captura_depositos

@@ -428,20 +428,30 @@ event key;//Override
 
 end event
 
-event open;call super::open;//this.width = str.frame.WorkSpaceWidth() - 35
-//this.height= str.frame.WorkSpaceHeight() - 210
-//this.y = 0
-//this.x = 805
-//dw_5.visible = false
-//cbx_1.checked = true
-w_hs_frame.Post Event ue_evaluar_panel_acciones()
+event open;call super::open;IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 end event
 
 event close;call super::close;setredraw(false)
-w_hs_frame.Post Event ue_evaluar_panel_acciones()
+Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
 end event
 
 event closequery;call super::closequery;setredraw(false)
+constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_parametros_generales

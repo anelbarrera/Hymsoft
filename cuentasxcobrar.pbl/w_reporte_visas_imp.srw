@@ -8,7 +8,8 @@ global type w_reporte_visas_imp from w_cc_padre_reporte
 integer width = 3570
 integer height = 1632
 string title = "Reporte de Ingresos por Tarjeta Visa"
-string menuname = "m_cc_principal_listados"
+string menuname = "m_hs"
+boolean controlmenu = false
 boolean resizable = true
 windowtype windowtype = main!
 long backcolor = 12639424
@@ -23,7 +24,7 @@ end variables
 
 on w_reporte_visas_imp.create
 call super::create
-if this.MenuName = "m_cc_principal_listados" then this.MenuID = create m_cc_principal_listados
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 end on
 
 on w_reporte_visas_imp.destroy
@@ -58,7 +59,7 @@ string ls_empresa, ls_grupo, ls_tran
 
 ls_empresa = gf_dg_nombre_empresa()
 
-lstr_rangfech = message.powerObjectParm
+//lstr_rangfech = message.powerObjectParm
 
 dw.SettransObject(sqlca)
 ld_fecha1 = datetime(lstr_rangfech.fecha1)
@@ -126,6 +127,35 @@ choose case li_factor
 		lm_menu.m_ventana.m_zoom.m_200%.checked = true
 end choose
 
+end event
+
+event open;lstr_rangfech = message.powerObjectParm
+
+IF Trim(lstr_rangfech.tag) <> "" THEN
+	This.Tag = Trim(lstr_rangfech.tag)
+END IF
+
+This.triggerevent('ue_post_open')
+
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
 end event
 
 type st_ayuda from w_cc_padre_reporte`st_ayuda within w_reporte_visas_imp

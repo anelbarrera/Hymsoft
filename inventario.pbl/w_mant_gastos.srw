@@ -11,6 +11,7 @@ global type w_mant_gastos from w_fa_padre
 integer width = 3383
 integer height = 1720
 string title = "Asignacion de Gastos"
+boolean controlmenu = false
 boolean minbox = false
 boolean maxbox = false
 boolean resizable = false
@@ -341,6 +342,23 @@ end event
 event open;call super::open;this.y = 0
 this.x = 805
 
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
 end event
 
 type st_nom_ventana from w_fa_padre`st_nom_ventana within w_mant_gastos

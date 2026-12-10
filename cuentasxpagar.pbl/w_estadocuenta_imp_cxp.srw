@@ -11,6 +11,8 @@ integer y = 100
 integer width = 2309
 integer height = 1240
 string title = "Estado de Cuenta del Proveedor"
+string menuname = "m_hs"
+boolean controlmenu = false
 long backcolor = 12639424
 end type
 global w_estadocuenta_imp_cxp w_estadocuenta_imp_cxp
@@ -346,6 +348,8 @@ end function
 
 on w_estadocuenta_imp_cxp.create
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 end on
 
 on w_estadocuenta_imp_cxp.destroy
@@ -393,30 +397,30 @@ fecha = istr_rangfech.fecha1
 fecha1 = istr_rangfech.fecha2
 // Se Desabilitan Botones del menu Principal
 
-if not isvalid(m_fa_rep) then ChangeMenu(m_fa_rep)
-m_fa_rep.m_archivo.m_guardar.toolbaritemvisible				=false
-m_fa_rep.m_archivo.m_guardar.visible							=false
-m_fa_rep.m_archivo.m_guardar.enabled							=false
-m_fa_rep.m_edicin.m_primerregistro.toolbaritemvisible		=true
-m_fa_rep.m_edicin.m_primerregistro.visible			  		=true
-m_fa_rep.m_edicin.m_adicionar.toolbaritemvisible			=false
-m_fa_rep.m_edicin.m_adicionar.visible							=false
-m_fa_rep.m_edicin.m_insertar.toolbaritemvisible				=false
-m_fa_rep.m_edicin.m_insertar.visible							=false
-m_fa_rep.m_edicin.m_eliminar.toolbaritemvisible				=false
-m_fa_rep.m_edicin.m_eliminar.visible							=false
-m_fa_rep.m_edicin.m_filtrar.toolbaritemvisible				=true
-m_fa_rep.m_edicin.m_filtrar.visible								=true
-m_fa_rep.m_edicin.m_sortear.toolbaritemvisible				=true
-m_fa_rep.m_edicin.m_sortear.visible								=true
-m_fa_rep.m_edicin.m_busqueda.toolbaritemvisible				=false
-m_fa_rep.m_edicin.m_busqueda.visible							=false
-m_fa_rep.m_edicin.m_ultimoregistro.toolbaritemvisible		=true
-m_fa_rep.m_edicin.m_ultimoregistro.visible					=true
-m_fa_rep.m_edicin.m_siguienteregistro.toolbaritemvisible	=true
-m_fa_rep.m_edicin.m_siguienteregistro.visible				=true
-m_fa_rep.m_edicin.m_registroanterior.toolbaritemvisible	=true
-m_fa_rep.m_edicin.m_registroanterior.visible					=true
+//if not isvalid(m_fa_rep) then ChangeMenu(m_fa_rep)
+//m_fa_rep.m_archivo.m_guardar.toolbaritemvisible				=false
+//m_fa_rep.m_archivo.m_guardar.visible							=false
+//m_fa_rep.m_archivo.m_guardar.enabled							=false
+//m_fa_rep.m_edicin.m_primerregistro.toolbaritemvisible		=true
+//m_fa_rep.m_edicin.m_primerregistro.visible			  		=true
+//m_fa_rep.m_edicin.m_adicionar.toolbaritemvisible			=false
+//m_fa_rep.m_edicin.m_adicionar.visible							=false
+//m_fa_rep.m_edicin.m_insertar.toolbaritemvisible				=false
+//m_fa_rep.m_edicin.m_insertar.visible							=false
+//m_fa_rep.m_edicin.m_eliminar.toolbaritemvisible				=false
+//m_fa_rep.m_edicin.m_eliminar.visible							=false
+//m_fa_rep.m_edicin.m_filtrar.toolbaritemvisible				=true
+//m_fa_rep.m_edicin.m_filtrar.visible								=true
+//m_fa_rep.m_edicin.m_sortear.toolbaritemvisible				=true
+//m_fa_rep.m_edicin.m_sortear.visible								=true
+//m_fa_rep.m_edicin.m_busqueda.toolbaritemvisible				=false
+//m_fa_rep.m_edicin.m_busqueda.visible							=false
+//m_fa_rep.m_edicin.m_ultimoregistro.toolbaritemvisible		=true
+//m_fa_rep.m_edicin.m_ultimoregistro.visible					=true
+//m_fa_rep.m_edicin.m_siguienteregistro.toolbaritemvisible	=true
+//m_fa_rep.m_edicin.m_siguienteregistro.visible				=true
+//m_fa_rep.m_edicin.m_registroanterior.toolbaritemvisible	=true
+//m_fa_rep.m_edicin.m_registroanterior.visible					=true
 
 //ld_tiempo1 = Datetime(istr_rangfech.fecha1,00:00:00)
 //ld_tiempo2 = Datetime(istr_rangfech.fecha2,00:00:00)
@@ -479,10 +483,14 @@ event ue_primer_reg;//Override
 dw.scrollNextpage()
 end event
 
-event close;if isvalid(w_estadocuenta_imp_cxp) then
-	close(w_estadocuenta_imp_cxp)
-end if
-close(this)
+event close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
 end event
 
 event ue_filter;call super::ue_filter;String var
@@ -500,10 +508,23 @@ end event
 event ue_sort;call super::ue_sort;dw_1.groupcalc()
 end event
 
-event open;call super::open;this.y = 0
+event open;call super::open;IF Trim(message.stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
+
+this.y = 0
 this.x = 805
 this.width = str.frame.width - 860
 
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_estadocuenta_imp_cxp

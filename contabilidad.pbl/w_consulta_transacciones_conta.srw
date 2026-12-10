@@ -40,6 +40,8 @@ global type w_consulta_transacciones_conta from w_fa_padre_reportes
 integer width = 3790
 integer height = 2680
 string title = "Consulta de Transacciones Contables"
+string menuname = "m_hs"
+boolean controlmenu = false
 boolean minbox = false
 boolean maxbox = false
 boolean resizable = false
@@ -72,6 +74,8 @@ end variables
 on w_consulta_transacciones_conta.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.st_sel_marca=create st_sel_marca
 this.ddlb_1=create ddlb_1
 this.dw_2=create dw_2
@@ -220,6 +224,28 @@ end event
 event open;call super::open;//str_informe = Message.PowerObjectParm
 this.y = 0
 this.x = 805
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_consulta_transacciones_conta
@@ -555,10 +581,12 @@ end type
 
 event clicked;string ls_dinero, ls_tran, ls_documento, ls_mascara, ls_historica, ls_app, ls_referencia
 integer li_ann
+Long ll_referencia
 
 li_ann = integer(em_ann.text)
 ls_documento = em_documento.text
 ls_Referencia = em_referencia.text
+ll_referencia = Long(ls_referencia)
 ls_tran = dw_2.getitemstring(1,'transaccion')
 ls_app = ddlb_app.text
 
@@ -569,7 +597,7 @@ if ls_app = 'BA' then
 	return
 end if
 
-if dw_1.retrieve(str.g_financiero, str.empresa, ls_tran, ls_documento, li_ann, ls_app, '1', ls_referencia) > 0 then
+if dw_1.retrieve(str.g_financiero, str.empresa, ls_tran, ls_documento, li_ann, ls_app, '1', ll_referencia) > 0 then
 	ls_dinero =  upper(gf_numerlet(dw_1.getitemnumber(1,'cotdiari_diar_monto'),1))
 	if dw_1.describe("numero_letra.x") <> "!" and dw_1.describe("numero_letra.x") <> "?"then				
 		dw_1.object.numero_letra.expression = "'"+ls_dinero+"'"

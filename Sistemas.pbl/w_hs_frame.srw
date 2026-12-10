@@ -588,15 +588,25 @@ Choose Case ls_tag
 		END IF
 		parent.Post Event ue_evaluar_panel_acciones()
 	Case 'BTN_ENTRADA_MERCANCIA'
-		wf_set_panel_visible("PAN_ACCIONES_CAT1", True)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT1", True)
 		if str.contabiliza = 0 then
 			OpenSheet(w_entrada,Parent,0, Original!)
 		else
 			OpenSheet(w_entrada_arriba,Parent,0, Original!)
+			IF IsValid(w_entrada_arriba) THEN
+					w_entrada_arriba.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF
+			parent.Post Event ue_evaluar_panel_acciones()			
 		end if
 	Case 'BTN_ORDEN_COMPRA'	
-		wf_set_panel_visible("PAN_ACCIONES_CAT1", True)
-		OpenSheet(w_orden_compra,Parent,0, Original!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT1", True)
+		OpenSheetWithParm(w_orden_compra,ls_tag,Parent,0, Original!)
+		IF IsValid(w_orden_compra) THEN
+					w_orden_compra.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_FACT_PROV_TRANS'
 		wf_set_panel_visible("PAN_ACCIONES_CAT1", True)
 		//OpenSheet(w_transito,Parent,0, Original!)
@@ -618,37 +628,80 @@ Choose Case ls_tag
 		END IF
 		parent.Post Event ue_evaluar_panel_acciones()
 	Case 'BTN_AJUSTES_INV'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
+		 
 		if str.contabiliza = 0 then
-			OpenSheet(w_ajustes,Parent,0, Original!)
+			OpenSheetwithparm(w_ajustes,ls_tag,Parent,0, Original!)
+			IF IsValid(w_ajustes) THEN
+					w_ajustes.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF			
 		else
-			OpenSheet(w_ajustes_costeando,Parent,0, Original!)
+			OpenSheetwithparm(w_ajustes_costeando,ls_tag,Parent,0, Original!)
+			IF IsValid(w_ajustes_costeando) THEN
+					w_ajustes_costeando.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF				
 		end if
-	Case 'BTN_NCR,','BTN_INV_NCR'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
-		OpenSheet(w_captura_notas_credito,Parent,0, Original!)	
-	Case 'BTN_CAJA'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
-		 OpenSheet(w_caja_menuda_transito,Parent,0, Original!)
-	Case 'BTN_AJUSTE_CAJA'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
-		 OpenSheet(w_ajustes_caja,Parent,0, Original!)
-	Case 'BTN_BANCARIAS'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
-		 	OpenSheet(w_transacciones_banco,Parent,0, Original!)
-	Case 'BTN_DEPOSITOS_BANCARIOS'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
-			OpenSheet(w_captura_depositos,Parent,0, Original!)	
-	Case 'BTN_COMP_DIARIOS'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
-			OpenSheet(w_transacciones_conta,Parent,0, Original!)
-	Case 'BTN_TRANS_PROVEEDORES'
-		wf_set_panel_visible("PAN_ACCIONES_CAT2", True)
-		OpenSheet(w_transacciones_cxp,Parent,0, Original!)
+		parent.Post Event ue_evaluar_panel_acciones()
+	Case 'BTN_NCR','BTN_INV_NCR' 
+		OpenSheetWithParm(w_captura_notas_credito,ls_tag,Parent,0, Original!)
+		IF IsValid(w_captura_notas_credito) THEN
+					w_captura_notas_credito.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF	
+		parent.Post Event ue_evaluar_panel_acciones()
+	Case 'BTN_CAJA'		 
+		 OpenSheetWithParm(w_caja_menuda_transito,ls_tag,Parent,0, Original!)
+		IF IsValid(w_caja_menuda_transito) THEN
+					w_caja_menuda_transito.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF	
+		parent.Post Event ue_evaluar_panel_acciones()		 
+	Case 'BTN_AJUSTE_CAJA'	 
+		 OpenSheetWithParm(w_ajustes_caja,ls_tag,Parent,0, Original!)
+		IF IsValid(w_ajustes_caja) THEN
+					w_ajustes_caja.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF	
+		parent.Post Event ue_evaluar_panel_acciones()		 
+	Case 'BTN_BANCARIAS'		 
+		 	OpenSheetWithParm(w_transacciones_banco,ls_tag,Parent,0, Original!)
+		IF IsValid(w_transacciones_banco) THEN
+					w_transacciones_banco.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF	
+		parent.Post Event ue_evaluar_panel_acciones()				
+	Case 'BTN_DEPOSITOS_BANCARIOS'		 
+		OpenSheetWithParm(w_captura_depositos,ls_tag,Parent,0, Original!)	
+		IF IsValid(w_captura_depositos) THEN
+					w_captura_depositos.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF	
+		parent.Post Event ue_evaluar_panel_acciones()			
+	Case 'BTN_COMP_DIARIOS'		 
+			OpenSheetWithParm(w_transacciones_conta,ls_tag,Parent,0, Original!)
+		IF IsValid(w_transacciones_conta) THEN
+					w_transacciones_conta.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF	
+		parent.Post Event ue_evaluar_panel_acciones()			
+	Case 'BTN_TRANS_PROVEEDORES'		 
+		OpenSheetWithParm(w_transacciones_cxp,ls_tag,Parent,0, Original!)
+		IF IsValid(w_transacciones_cxp) THEN
+					w_transacciones_cxp.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF		
 	Case 'BTN_CONS_PRODUCTOS'
-    		window				lw_child
+//    		window				lw_child
 		lstr_datawindow.datawindow = "dw_co_fa_consulta_existencias_elbros" //dw_co_fa_consulta_factura
-		OpenSheetWithParm(lw_child, lstr_datawindow,'w_fa_co_consulta_existencia', Parent,0,Original!)	
+		lstr_datawindow.tag = ls_tag
+		//OpenSheetWithParm(lw_child, lstr_datawindow,'w_fa_co_consulta_existencia', Parent,0,Original!)			
+			OpenSheetWithParm(w_fa_co_consulta_existencia,lstr_datawindow,Parent,0, Original!)
+			IF IsValid(w_fa_co_consulta_existencia) THEN
+					w_fa_co_consulta_existencia.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF
+			parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_CONS_KARDEX'
 				Window lw_child_v				
 		str_kardex  str_opcion
@@ -663,88 +716,194 @@ Choose Case ls_tag
 			end if
 			str_opcion.titulo_ventana = 'Movimientos de Productos (Kardex) '
 			str_opcion.kproducto=''
-			
+			str_opcion.tag = ls_tag
 			if isvalid(w_in_movi_prod_kardex) then
 				w_in_movi_prod_kardex.bringtotop = true
 				w_in_movi_prod_kardex.setredraw(true)
 			else
 				OpenSheetWithParm(w_in_movi_prod_kardex,str_opcion,Parent,0,Original!)		
+				IF IsValid(w_in_movi_prod_kardex) THEN
+					w_in_movi_prod_kardex.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+				END IF
+				parent.Post Event ue_evaluar_panel_acciones()				
 			end if
 //			OpenSheetWithParm(lw_child_v,str_opcion,"w_in_movi_prod_kardex",str.frame,2,Original!)	
 	Case 'BTN_CONS_RESERVADOS_REF'
 		lstr_datawindow.datawindow = "dw_fa_rep_reserva_existencia_new"
+		lstr_datawindow.tag = ls_tag
 		OpenSheetWithParm(w_disponibles,lstr_datawindow, Parent,0, Original!)
+		IF IsValid(w_disponibles) THEN
+					w_disponibles.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()
 	Case 'BTN_CONS_FACTURAS'
 		w_facturas_actualizadas	lw_
-		opensheet(lw_,Parent,0,Original!)
+		opensheetwithparm(lw_,ls_tag,Parent,0,Original!)
+		IF IsValid(lw_) THEN
+					lw_.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
     Case "BTN_CONS_HIST_VENTAS_CLI"
-    opensheet(w_historial_cliente,Parent,0,Original!)	
-
+    opensheetwithparm(w_historial_cliente,ls_tag,Parent,0,Original!)	
+		IF IsValid(w_historial_cliente) THEN
+					w_historial_cliente.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()	
     Case "BTN_CONS_EST_CTA_CLI"
        	SetPointer(HourGlass!)
 		str_cc_formatos str_formato1
 		str_formato1.tipo_bd = Pos(SQLCA.DBMS, "SQL Server")//0 sql
+		str_formato1.tag = ls_tag
 		Opensheetwithparm(w_estadocuenta,str_formato1,Parent,0,original!)
-
+		IF IsValid(w_estadocuenta) THEN
+					w_estadocuenta.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()	
     Case "BTN_CONS_TX_CLI"
       	w_consulta_transacciones	lw_2
-		opensheet(lw_2,Parent,0,Original!)		
+		opensheetwithparm(lw_2,ls_tag,Parent,0,Original!)	
+		IF IsValid(lw_2) THEN
+				lw_2.Tag = ls_tag
+				gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case "BTN_CONS_EST_CTA_PROV"
 		str_cc_rangofecha str_formato2
-		Opensheetwithparm(w_estado_cta_cxp,str_formato2,Parent,0,original!)		
+		Opensheetwithparm(w_estado_cta_cxp,ls_tag,Parent,0,original!)	
+		IF IsValid(w_estado_cta_cxp) THEN
+				w_estado_cta_cxp.Tag = ls_tag
+				gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case "BTN_CONS_TX_PROV"
 		w_consulta_transacciones_cxp	lw_3
-		opensheet(lw_3,Parent,0,Original!)	
+		opensheetwithparm(lw_3,ls_tag,Parent,0,Original!)
+		IF IsValid(lw_3) THEN
+				lw_3.Tag = ls_tag
+				gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_CONS_CONCIL_BANCARIA'
-		OpenSheet(w_conciliacion_bancaria,Parent,0, Original!)
+		OpenSheetwithparm(w_conciliacion_bancaria,ls_tag,Parent,0, Original!)
+		IF IsValid(w_conciliacion_bancaria) THEN
+				w_conciliacion_bancaria.Tag = ls_tag
+				gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_CONS_FACT_DETALLE'
 		w_fa_co_facturas_cab_det_99	lw_fac
-		opensheet(lw_fac,Parent,0,Original!)
+		opensheetwithparm(lw_fac,ls_tag,Parent,0,Original!)
+		IF IsValid(lw_fac) THEN
+					lw_fac.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()
 	Case 'BTN_CONS_EXISTENCIAS'
 		lstr_datawindow.tipo_formato = "W=2935 H=1102 Y=800 Wd=2721 Sy=1106"
-
+		lstr_datawindow.tag = ls_tag
 		if w_hs_frame.str_para.utiliza_decimales = 1 then
 				lstr_datawindow.datawindow = "dw_co_fa_consulta_existencias_venta_te" //dw_co_fa_consulta_factura
 		else
 				lstr_datawindow.datawindow = "dw_co_fa_consulta_existencias_venta" //dw_co_fa_consulta_factura
 		end if
 		OpenSheetWithParm(w_fa_co_consulta_existencia, lstr_datawindow, Parent,0,Original!)
-		
+		IF IsValid(w_fa_co_consulta_existencia) THEN
+					w_fa_co_consulta_existencia.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF		
+		parent.Post Event ue_evaluar_panel_acciones()
 	Case 'BTN_CONS_EXISTENCIAS_ESP'
 		lstr_datawindow.tipo_formato = "W=2935 H=1102 Y=800 Wd=2721 Sy=1106"
-
+		lstr_datawindow.tag = ls_tag
 		if w_hs_frame.str_para.utiliza_decimales = 1 then
 				lstr_datawindow.datawindow = "dw_co_fa_consulta_existencias_precio_te" //dw_co_fa_consulta_factura
 		else
 				lstr_datawindow.datawindow = "dw_co_fa_consulta_existencias_precio" //dw_co_fa_consulta_factura
 		end if
-		OpenSheetWithParm(w_fa_co_consulta_existencia, lstr_datawindow, Parent,0,Original!)		
+		OpenSheetWithParm(w_fa_co_consulta_existencia, lstr_datawindow, Parent,0,Original!)	
+		IF IsValid(w_fa_co_consulta_existencia) THEN
+					w_fa_co_consulta_existencia.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF		
+		parent.Post Event ue_evaluar_panel_acciones()		
     Case "BTN_MANT_CLIENTES"		 
-        OpenSheet(w_mant_clientes, Parent, 0, Original!)
+        OpenSheetWithParm(w_mant_clientes,ls_tag, Parent, 0, Original!)
+			IF IsValid(w_mant_clientes) THEN
+					w_mant_clientes.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF
+			parent.Post Event ue_evaluar_panel_acciones()		  
     Case "BTN_MANT_PRODUCTOS"        
-		  str_kardex  str_opciones
-			OpenSheetwithparm(w_productos,str_opciones,Parent,0, Original!)
-
+//		  str_kardex  str_opciones
+			OpenSheetwithparm(w_productos,ls_tag,Parent,0, Original!)
+			IF IsValid(w_productos) THEN
+					w_productos.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF
+			parent.Post Event ue_evaluar_panel_acciones()		  
     Case "BTN_MANT_PROVEEDORES"
-      OpenSheet(w_mant_proveedores,Parent,0, Original!)
+      	OpenSheetWithParm(w_mant_proveedores,ls_tag,Parent,0, Original!)
+			IF IsValid(w_mant_proveedores) THEN
+					w_mant_proveedores.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF
+			parent.Post Event ue_evaluar_panel_acciones()		
 	Case "BTN_MANT_PARAM_INV"
 			Parent.setredraw(false)
-		OpenSheet(w_parametros_entradas,Parent,0, Original!)
+		OpenSheetWithParm(w_parametros_entradas,ls_tag,Parent,0, Original!)
+			IF IsValid(w_parametros_entradas) THEN
+					w_parametros_entradas.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF
+			parent.Post Event ue_evaluar_panel_acciones()			
 	Case "BTN_MANT_PLAN_CTAS"
-		OpenSheet(w_plan_de_cuentas,Parent,0, Original!)
+		OpenSheetWithParm(w_plan_de_cuentas,ls_tag,Parent,0, Original!)
+		IF IsValid(w_plan_de_cuentas) THEN
+					w_plan_de_cuentas.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case "BTN_MANT_DIRECTORIO"
-		OpenSheet(w_directorio_telefonico,Parent,0, Layered!)
+		OpenSheetWithParm(w_directorio_telefonico,ls_tag,Parent,0, Layered!)
+		IF IsValid(w_directorio_telefonico) THEN
+					w_directorio_telefonico.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case "BTN_MANT_FOTOS"
-		OpenSheet(w_fa_co_fotos_asig,Parent,0, Original!)
+		OpenSheetWithParm(w_fa_co_fotos_asig,ls_tag,Parent,0, Original!)
+		IF IsValid(w_fa_co_fotos_asig) THEN
+					w_fa_co_fotos_asig.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case "BTN_MANT_PARAM"
-		OpenSheet(w_colores,Parent,0, Original!)
+		OpenSheetWithParm(w_colores,ls_tag,Parent,0, Original!)
+		IF IsValid(w_colores) THEN
+					w_colores.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_MANT_PARAM_GEN'
-		OpenSheet(w_parametros_generales,Parent,0, Original!)
+		OpenSheetWithParm(w_parametros_generales,ls_tag,Parent,0, Original!)
+		IF IsValid(w_parametros_generales) THEN
+					w_parametros_generales.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_MANT_PARAM_VTA'
-		OpenSheet(w_parametros_salidas,Parent,0, Original!)
+		OpenSheetWithParm(w_parametros_salidas,ls_tag,Parent,0, Original!)
+		IF IsValid(w_parametros_salidas) THEN
+					w_parametros_salidas.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_MANT_USUARIOS'
-		wf_set_panel_visible("PAN_ACC_EDICION", True)
-		wf_set_panel_visible("PAN_ACC_DOC", false)
 			OpenSheetWithParm(w_usuarios,ls_tag,Parent,0, Original!)
 			IF IsValid(w_usuarios) THEN
 					w_usuarios.Tag = ls_tag
@@ -783,37 +942,87 @@ Choose Case ls_tag
 	Case 'BTN_REP_AJUSTES'
 		OpenSheet(w_reporte_ajustes, Parent,0, Original!) 
 	Case 'BTN_CONT_MAYOR_GRAL'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_reporte_mayor_general,Parent,0, Original!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_reporte_mayor_general,ls_tag,Parent,0, Original!)
+		IF IsValid(w_reporte_mayor_general) THEN
+					w_reporte_mayor_general.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_CONT_BALANCE_PRUEBA'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_reporte_balance_de_prueba,Parent,0, Layered!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_reporte_balance_de_prueba,ls_tag,Parent,0, Layered!)
+		IF IsValid(w_reporte_balance_de_prueba) THEN
+					w_reporte_balance_de_prueba.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_CONT_AUX_CUENTAS'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)		
-		OpenSheet(w_reporte_auxiliares,Parent,0, Original!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)		
+		OpenSheetWithParm(w_reporte_auxiliares,ls_tag,Parent,0, Original!)
+		IF IsValid(w_reporte_auxiliares) THEN
+					w_reporte_auxiliares.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_CONT_ESTADOS_FIN'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_reporte_estados_financieros,Parent,0, Layered!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_reporte_estados_financieros,ls_tag,Parent,0, Layered!)
+		IF IsValid(w_reporte_estados_financieros) THEN
+					w_reporte_estados_financieros.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()					
 	Case 'BTN_CONT_HIST_CUENTAS'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_reporte_historico_cuentas,Parent,0, Original!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_reporte_historico_cuentas,ls_tag,Parent,0, Original!)
+		IF IsValid(w_reporte_historico_cuentas) THEN
+					w_reporte_historico_cuentas.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_CONT_TX_BANCARIAS'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		str_cc_formatos lstr_sec
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+//		str_cc_formatos lstr_sec
 		w_reporte_transacciones_bco 	lw_4
-		Opensheet(lw_4,Parent,0,Original!)	
+		OpensheetWithParm(lw_4,ls_tag,Parent,0,Original!)
+		IF IsValid(lw_4) THEN
+					lw_4.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_CONT_TARJETA_VISA'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_ventas_resumen,Parent,0,Original!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_ventas_resumen,ls_tag,Parent,0,Original!)
+		IF IsValid(w_ventas_resumen) THEN
+					w_ventas_resumen.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case 'BTN_CONT_MORA_PROV'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_antiguedad_cxp,Parent,0, Original!) //w_movimiento_metal
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_antiguedad_cxp,ls_tag,Parent,0, Original!) //w_movimiento_metal
+		IF IsValid(w_antiguedad_cxp) THEN
+					w_antiguedad_cxp.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_CONT_SALDOS_PROV'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_reporte_proveedores,Parent,0, Original!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_reporte_proveedores,ls_tag,Parent,0, Original!)
+		IF IsValid(w_reporte_proveedores) THEN
+					w_reporte_proveedores.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_CONT_TX_PROV'
-		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
-		OpenSheet(w_rep_transacciones_cxp,Parent,0, Original!)
+//		wf_set_panel_visible("PAN_ACCIONES_CAT5", True)
+		OpenSheetWithParm(w_rep_transacciones_cxp,ls_tag,Parent,0, Original!)
+		IF IsValid(w_rep_transacciones_cxp) THEN
+					w_rep_transacciones_cxp.Tag = ls_tag
+					gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()			
 	Case "BTN_DEV_CAPTURA"	   
 //    parent.wf_set_panel_visible("PAN_ACCIONES_CAT5", True) 
     	OpenSheetWithParm(w_fa_man_devolucion, ls_tag,parent, 0, Original!)    
@@ -829,19 +1038,28 @@ Choose Case ls_tag
 			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
 		END IF
 		parent.Post Event ue_evaluar_panel_acciones()
-	Case "BTN_CONS_ARANCELES"
-		 
-		parent.Post Dynamic wf_set_panel_visible("PAN_ACCIONES_CAT3", False)
-	 
+	Case "BTN_CONS_ARANCELES"		 
 		Window lw_aranceles
 		str_kardex  str_opcion_arancel
 		str_opcion_arancel.opcion_menu = 'CAR'
 		str_opcion_arancel.titulo_ventana = '(IN) Consulta de Arancel  '
 		str_opcion_arancel.dwinforme_1 = 'in_dw_cod_arancel'
 		str_opcion_arancel.dwinforme_2 = 'in_dw_lis_cod_arancel'
+		str_opcion_arancel.tag = ls_tag
 		Parent.SetRedraw(false)
 		OpenSheetWithParm(lw_aranceles,str_opcion_arancel,"w_in_cod_trans_gen",Parent,11,original!)
+    	IF IsValid(lw_aranceles) THEN
+			lw_aranceles.Tag = ls_tag
+			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF		
 		Parent.SetRedraw(TRUE)
+	Case 'BTN_INV_CONS_ENTRADAS'
+    	OpenSheetWithParm(w_in_con_entrada,ls_tag,parent, 0, Original!)
+    	IF IsValid(w_in_con_entrada) THEN
+			w_in_con_entrada.Tag = ls_tag
+			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF
+		parent.Post Event ue_evaluar_panel_acciones()		
 	Case 'BTN_PROC_PASE_CONTAB'
 		wf_set_panel_visible("PAN_ACC_EDICION", False)
 		wf_set_panel_visible("PAN_ACC_DOC", False)
@@ -961,6 +1179,22 @@ Choose Case ls_tag
 		OpenSheetWithParm(w_in_ma_cambiar_unidad,ls_tag,Parent, 0, Original!)
 		IF IsValid(w_in_ma_cambiar_unidad) THEN
 			w_in_ma_cambiar_unidad.Tag = ls_tag
+			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF			
+		Parent.SetRedraw ( True )	
+	Case 'BTN_CONS_SALDOS_BANCARIOS'
+		Parent.SetRedraw ( false )
+		OpenSheetWithParm(w_reporte_cuentas_bancarias,ls_tag,Parent, 0, Original!)
+		IF IsValid(w_reporte_cuentas_bancarias) THEN
+			w_reporte_cuentas_bancarias.Tag = ls_tag
+			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+		END IF			
+		Parent.SetRedraw ( True )
+	Case 'BTN_CONS_COMP_DIARIOS'
+		Parent.SetRedraw ( false )
+		OpenSheetWithParm(w_consulta_transacciones_conta,ls_tag,Parent, 0, Original!)
+		IF IsValid(w_consulta_transacciones_conta) THEN
+			w_consulta_transacciones_conta.Tag = ls_tag
 			gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
 		END IF			
 		Parent.SetRedraw ( True )		
@@ -1516,6 +1750,13 @@ Choose Case ls_tag
 			OpenSheetWithParm(w_in_generacion_ajustes,ls_tag,parent,0,original!)
 			IF IsValid(w_in_generacion_ajustes) THEN
 						w_in_generacion_ajustes.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF					
+	      parent.Post Event ue_evaluar_panel_acciones()	
+		Case 'BTN_REP_VENTAS'
+			OpenSheetWithParm(w_reportes_ventas,ls_tag,Parent,0, Original!)
+			IF IsValid(w_reportes_ventas) THEN
+						w_reportes_ventas.Tag = ls_tag
 						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
 			END IF					
 	      parent.Post Event ue_evaluar_panel_acciones()			

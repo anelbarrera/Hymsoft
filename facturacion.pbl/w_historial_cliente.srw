@@ -28,6 +28,8 @@ global type w_historial_cliente from w_fa_padre_reportes
 integer width = 5097
 integer height = 2656
 string title = "Historial de Ventas por Cliente"
+string menuname = "m_hs"
+boolean controlmenu = false
 boolean minbox = false
 boolean maxbox = false
 boolean resizable = false
@@ -87,6 +89,8 @@ end subroutine
 on w_historial_cliente.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.st_sel_marca=create st_sel_marca
 this.ddlb_1=create ddlb_1
 this.cb_consultar=create cb_consultar
@@ -172,7 +176,9 @@ event open;//Override
 
 this.y = 0
 this.x = 805
-
+IF Trim(message.stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
 dw = dw_2
 dw_impresion = dw_1
 dw_1.settransobject(sqlca)
@@ -186,6 +192,25 @@ str.frame.SetRedraw ( True )
 This.Icon = str.icono
 this.postevent("ue_post_open")
 
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_historial_cliente

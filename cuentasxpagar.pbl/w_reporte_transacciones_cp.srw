@@ -55,7 +55,7 @@ string ls_empresa, ls_grupo, ls_tran
 
 ls_empresa = gf_dg_nombre_empresa()
 
-lstr_rangfech = message.powerObjectParm
+//lstr_rangfech = message.powerObjectParm
 
 select max(mser_descripcion) into :ls_tran from dgmserie where 
 mser_g_financiero = : str.g_financiero and mser_empresa = : str.empresa and mser_tipo_transaccion = :lstr_rangfech.movimiento ;
@@ -159,6 +159,11 @@ this.x=1
 //this.width=3000
 //this.height=1557
 //
+lstr_rangfech = message.powerObjectParm
+
+IF Trim(lstr_rangfech.tag) <> "" THEN
+	This.Tag = Trim(lstr_rangfech.tag)
+END IF
 
 THIS.SetToolbar(1, true, alignattop!)
 THIS.SetToolbarPos(1, 1, 50, false)
@@ -226,6 +231,27 @@ choose case li_factor
 		lm_menu.m_ventanas.m_zoom.m_200%.checked = true
 end choose
 		
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+
+end event
+
+event close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+ 
 end event
 
 type st_ayuda from w_cc_padre_reporte`st_ayuda within w_reporte_transacciones_cp

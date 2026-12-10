@@ -24,6 +24,8 @@ global type w_ventas_facturas_imp from w_fa_padre_reportes
 integer width = 4896
 integer height = 2448
 string title = "Ventas por Facturas"
+string menuname = "m_hs"
+boolean controlmenu = false
 boolean minbox = false
 boolean maxbox = false
 boolean resizable = false
@@ -47,6 +49,8 @@ end variables
 on w_ventas_facturas_imp.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.ddlb_1=create ddlb_1
 this.st_sel_marca=create st_sel_marca
 this.cbx_agrupar=create cbx_agrupar

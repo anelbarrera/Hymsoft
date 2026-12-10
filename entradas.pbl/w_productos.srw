@@ -345,7 +345,9 @@ end on
 event open;//override
 
 // Forzar a la ventana hija a restaurar la ruta de las imágenes
- 
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 SetCurrentDirectory(str.path)
 
 wf_oculta_botones(false)
@@ -712,6 +714,10 @@ ls_producto = dw_1.getitemstring(1,'prod_producto')
 		dw_1.scrolltorow(dw_1.insertrow(0))
 		dw_1.setitem(dw_1.getrow(),'prod_g_financiero', str.g_financiero)
 		dw_1.setitem(dw_1.getrow(),'prod_empresa', str.empresa)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+
 end event
 
 type st_nom_ventana from w_fa_padre`st_nom_ventana within w_productos

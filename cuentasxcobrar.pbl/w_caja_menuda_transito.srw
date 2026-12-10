@@ -959,7 +959,11 @@ END IF
 
 end event
 
-event open;call super::open;pb_1.picturename = str.path+"art\blind.bmp"
+event open;call super::open;IF Trim(Message.Stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
+
+pb_1.picturename = str.path+"art\blind.bmp"
 pb_2.picturename = str.path+"art\min_calendar.bmp"
 pb_3.picturename = str.path+"art\blind.bmp"
 pb_4.picturename = str.path+"art\blind.bmp"
@@ -1015,16 +1019,23 @@ end if
 sqlca.autocommit = true
 end event
 
-event closequery;//
+event closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
 end event
 
 event close;call super::close;Window lw_frame
 
+setredraw(false)
 lw_frame = ParentWindow()
-
 If IsValid(lw_frame) Then
-   lw_frame.PostEvent("ue_sheet_closed")
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
  End If
+if isvalid(this) then close(this)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_nom_ventana from w_na_padre`st_nom_ventana within w_caja_menuda_transito

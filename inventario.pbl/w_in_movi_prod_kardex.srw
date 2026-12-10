@@ -43,6 +43,8 @@ end forward
 global type w_in_movi_prod_kardex from w_fa_padre_reportes
 integer width = 4343
 integer height = 2736
+string menuname = "m_hs"
+boolean controlmenu = false
 event ue_buscar ( )
 event ue_busqueda ( )
 event ue_carga ( )
@@ -128,6 +130,10 @@ dw_3.visible = False
 dw_4.visible = true
 
 str_opcion                = Message.PowerObjectParm
+ 
+IF Trim(str_opcion.tag) <> "" THEN
+	This.Tag = Trim(str_opcion.tag)
+END IF
 
 This.Title                = str_opcion.titulo_ventana
 
@@ -1249,6 +1255,8 @@ end subroutine
 on w_in_movi_prod_kardex.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.dw_2=create dw_2
 this.dw_bodega=create dw_bodega
 this.st_bodega=create st_bodega
@@ -1504,6 +1512,7 @@ dw.Print(True)
 end event
 
 event activate;//
+gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 event ue_primer_reg;//dw=dw4
@@ -1564,8 +1573,20 @@ gb_1.height = newheight  - 325
 end event
 
 event closequery;call super::closequery;constant int SW_HIDE = 0
-
 ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+ 
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_in_movi_prod_kardex

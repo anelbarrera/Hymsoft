@@ -580,7 +580,9 @@ event open;call super::open;
 //m_in_principal.m_edicion.m_siguienteregistro.ToolBarItemVisible = False
 //m_in_principal.m_edicion.m_ultimoregistro.ToolBarItemVisible = False
 
-
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 
 //m_in_principal.m_edicion.m_buscar.ToolBarItemVisible = True
 //m_in_principal.m_edicion.m_buscar.ToolBarItemText = 'Buscar Secuencia'
@@ -1043,7 +1045,9 @@ If IsValid(lw_frame) Then
    lw_frame.PostEvent("ue_evaluar_panel_acciones")
  End If
 if isvalid(this) then close(this)
- 
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_nom_ventana from w_in_padre`st_nom_ventana within w_captura_notas_credito
@@ -1128,11 +1132,11 @@ elseif dw_1.getcolumnName() = "ann" then
 	ii_ann = integer(data)
 	parent.triggerevent("ue_adicionar")
 end if
-IF dw_1.getitemNumber(1,"estado") > 0 then
-	m_in_principal.m_archivo.m_guardar.enabled=false
-else
-	m_in_principal.m_archivo.m_guardar.enabled=true
-end if
+//IF dw_1.getitemNumber(1,"estado") > 0 then
+//	m_in_principal.m_archivo.m_guardar.enabled=false
+//else
+//	m_in_principal.m_archivo.m_guardar.enabled=true
+//end if
 end event
 
 event dw_1::getfocus;dw=dw_1
@@ -1385,7 +1389,7 @@ elseif columna = 'porciento' then
 End if
 
 
-m_in_principal.m_archivo.m_guardar.enabled = true
+//m_in_principal.m_archivo.m_guardar.enabled = true
 dw=dw_2
 medida()
 end event

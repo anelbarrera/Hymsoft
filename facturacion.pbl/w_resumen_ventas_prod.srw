@@ -12,7 +12,8 @@ global type w_resumen_ventas_prod from w_cc_padre_reporte
 integer width = 3570
 integer height = 1632
 string title = "Reporte Resumido de Ventas por Articulos"
-string menuname = "m_fa_rep"
+string menuname = "m_hs"
+boolean controlmenu = false
 boolean resizable = true
 windowtype windowtype = main!
 long backcolor = 12639424
@@ -28,7 +29,7 @@ end variables
 on w_resumen_ventas_prod.create
 int iCurrent
 call super::create
-if this.MenuName = "m_fa_rep" then this.MenuID = create m_fa_rep
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.dw_2=create dw_2
 this.dw_3=create dw_3
 iCurrent=UpperBound(this.Control)

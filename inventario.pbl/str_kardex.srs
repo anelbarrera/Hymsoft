@@ -15,5 +15,6 @@ global type str_kardex from structure
 	integer		precio
 	string		kproducto
 	string		periodo
+	string		tag
 end type
 

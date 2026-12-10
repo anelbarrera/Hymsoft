@@ -196,7 +196,7 @@ if sqlca.sqlcode = -1 or isnull(ls_numero) or ls_numero = '' then
 	return false
 end if
 
-ls_numero = trim(str.usuario) + ls_numero
+ls_numero = trim(UPPER(str.usuario)) + ls_numero
 
 //Valida que el numero con el prefijo quepa en la columna
 ls_coltype = lower(dw_1.describe("prof_no_proforma.coltype"))

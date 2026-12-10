@@ -24,7 +24,8 @@ global type w_ba_rep_pagos_todos from w_fa_padre
 integer width = 3497
 integer height = 1992
 string title = "Listado de pagos a terceros (Pagos reportados y no reportados)"
-string menuname = "m_fa_rep"
+string menuname = "m_hs"
+boolean controlmenu = false
 event ue_imprimir ( )
 event ue_busca ( )
 rb_tercero rb_tercero
@@ -78,7 +79,7 @@ end event
 on w_ba_rep_pagos_todos.create
 int iCurrent
 call super::create
-if this.MenuName = "m_fa_rep" then this.MenuID = create m_fa_rep
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.rb_tercero=create rb_tercero
 this.rb_concepto_pago=create rb_concepto_pago
 this.dw_cc_inf_antigc1=create dw_cc_inf_antigc1
@@ -137,7 +138,11 @@ end if
 
 end event
 
-event open;call super::open;dw_1.settransobject(SQLCA)
+event open;call super::open;IF Trim(message.stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
+
+dw_1.settransobject(SQLCA)
 
 ii_mes_seleccionado = month(date(gf_fecha_serv()))
 il_ann = year(date(gf_fecha_serv()))
@@ -146,6 +151,26 @@ ddlb_meses.SelectItem (ii_mes_seleccionado)
 em_1.text = string(il_ann)
 this.y = 1
 this.x = 1
+end event
+
+event activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+
 end event
 
 type st_nom_ventana from w_fa_padre`st_nom_ventana within w_ba_rep_pagos_todos

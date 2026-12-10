@@ -442,6 +442,9 @@ event open;call super::open;//this.width = str.frame.WorkSpaceWidth() - 35
 //this.x = 805
 //dw_5.visible = false
 //cbx_1.checked = true
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 gf_center_win(This)
 //w_hs_frame.Post Event ue_evaluar_panel_acciones()
 end event
@@ -461,6 +464,9 @@ end event
 event closequery;call super::closequery;This.setredraw(false)
 constant int SW_HIDE = 0
 ShowWindow(Handle(this), SW_HIDE)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_parametros_entradas
@@ -1878,7 +1884,12 @@ choose case dwo.name
 			gf_mensaje('','Debe configurar las Transacciones para las Entradas, Verifique !!!',1,1,'E')
 		end if				
 	case 'o4_opcion1_1'
-		opensheet(w_mant_gastos, str.frame)
+		opensheetWithParm(w_mant_gastos, Parent.tag,str.frame)
+		IF IsValid(w_mant_gastos) THEN
+					w_mant_gastos.Tag = Parent.tag
+					gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, Parent.tag)
+		END IF
+		w_hs_frame.Post Event ue_evaluar_panel_acciones()		
 	case 'o3_opcion5'
 		dw_3.width = 2400
 		dw_3.dataobject = 'dw_saldos_iniciales_cp'

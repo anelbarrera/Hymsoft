@@ -22,6 +22,7 @@ integer width = 3611
 integer height = 1924
 string title = "Saldos por Entrada"
 string menuname = ""
+boolean controlmenu = false
 boolean maxbox = false
 boolean resizable = false
 event ue_buscar ( )
@@ -86,7 +87,9 @@ THIS.SetToolbarPos(1, 1, 50, false)
 This.Icon = str.icono
 
 //i_str = message.PowerObjectParm	
-
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 this.postevent("ue_post_open")
 
 //
@@ -152,8 +155,9 @@ end if
 //Modificacion Irving Aguilar
 
 Long li_valor
+Integer li_ann
 
-
+li_ann = year(Date(gf_fecha_serv()))
 
 //Override
 dw_1.settransobject(SQLCA)
@@ -173,7 +177,7 @@ is_aplic = 'IN'
 
 dw_2.getchild('secuencia',idch_entrada)
 idch_entrada.settransobject(SQLCA)
-if idch_entrada.retrieve(str.g_financiero, str.empresa,'IN','EN') = 0 then &
+if idch_entrada.retrieve(str.g_financiero, str.empresa,'IN','EN',li_ann) = 0 then &
 	idch_entrada.insertrow(0)
 
 	il_ann = year(date(gf_fecha_serv()))
@@ -213,10 +217,104 @@ end if
 end event
 
 event activate;//Override
+gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+
 end event
 
 event resize;//Override
 
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event ue_imprimir;dw = dw_3
+dw_3.settransobject(sqlca);
+dw_3.retrieve()
+if dw_3.rowcount() < 1 then return
+
+OpenWithParm(w_dw_print_options, dw_3)
+If Message.DoubleParm = -1 Then Return
+
+String	ls_expresion
+ls_expresion = gf_dg_nombre_empresa()
+
+
+If dw_3.describe("empresa.x") <> "?" And dw_3.describe("empresa.x") <> "!" Then	
+	dw_3.object.empresa.expression = "'" + ls_expresion +"'"					
+end if
+
+ls_expresion = string(date(gf_fecha_serv()))
+If dw_3.describe("fecha.x") <> "?" And dw_3.describe("fecha.x") <> "!" Then	
+	dw_3.object.fecha.expression = "'" +ls_expresion+"'"					
+end if
+
+ls_expresion = string(time(gf_fecha_serv()))
+If dw_3.describe("hora.x") <> "?" And dw_3.describe("hora.x") <> "!" Then	
+	dw_3.object.hora.expression = "'" +ls_expresion+"'"					
+end if
+ls_expresion = dw_3.DataObject
+If dw_3.describe("datawin.x") <> "?" And dw_3.describe("datawin.x") <> "!" Then	
+	dw_3.object.datawin.expression = "'" +ls_expresion+"'"					
+end if
+	
+dw_3.Print(True)
+dw=dw_1
+//dw = dw_1
+//
+//OpenWithParm(w_dw_print_options, dw)
+//If Message.DoubleParm = -1 Then Return
+//	String	ls_expresion
+//	ls_expresion = gf_dg_nombre_empresa()
+//
+//if pos(ls_expresion,'ELBROS') > 0 then
+//	dw_1.setredraw(false)
+//	dw_1.Modify("DataWindow.Header.Height='560'")
+//	dw_1.Object.no_t.Y='492'
+//	dw_1.Object.indmovim_dmov_producto_t.Y='492'
+//	dw_1.Object.inmprodu_prod_descripcion_t.Y='492'
+//	dw_1.Object.inamedid_medi_abre_t.Y='492'
+//	dw_1.Object.indmovim_dmov_costo_fob_t.Y='492'
+//	dw_1.Object.entero_t.Y='492'
+//	dw_1.Object.indmovim_dmov_cantidad_t.Y='492'
+//	dw_1.Object.rentero_t.Y='492'
+//	dw_1.Object.dentero_t.Y='492'
+//	
+//		If dw_1.describe("empresa.x") <> "?" And dw_1.describe("empresa.x") <> "!" Then	
+//			dw_1.object.empresa.expression = "'" + ls_expresion +"'"					
+//		end if
+//		
+//		ls_expresion = string(date(gf_fecha_serv()))
+//		If dw_1.describe("fecha.x") <> "?" And dw_1.describe("fecha.x") <> "!" Then	
+//			dw_1.object.fecha.expression = "'" +ls_expresion+"'"					
+//		end if
+//		
+//		ls_expresion = string(time(gf_fecha_serv()))
+//		If dw_1.describe("hora.x") <> "?" And dw_1.describe("hora.x") <> "!" Then	
+//			dw_1.object.hora.expression = "'" +ls_expresion+"'"					
+//		end if
+//		ls_expresion = dw_1.DataObject
+//		If dw_1.describe("datawin.x") <> "?" And dw_1.describe("datawin.x") <> "!" Then	
+//			dw_1.object.datawin.expression = "'" +ls_expresion+"'"					
+//		end if
+//	
+//end if
+//
+//dw.Print(True)
+//
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_in_con_entrada
@@ -481,6 +579,7 @@ boolean focusrectangle = false
 end type
 
 type cb_1 from commandbutton within w_in_con_entrada
+boolean visible = false
 integer x = 3223
 integer y = 1740
 integer width = 357

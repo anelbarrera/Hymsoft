@@ -26,6 +26,7 @@ global type w_rep_transacciones_cxp from w_cc_padre_rango_fecha
 integer width = 2121
 integer height = 640
 string title = "Informe de Transacciones de Cuentas por Pagar"
+boolean controlmenu = false
 long backcolor = 12639424
 cbx_1 cbx_1
 dw_2 dw_2
@@ -62,6 +63,7 @@ If isDate(em_1.text) then
 			lstr_rangfech.cliente = idch_notercero.GetItemNumber(idch_notercero.Getrow(),"terc_tercero")			
 			ls_transaccion = dw_2.getitemstring(1,'transaccion')
 			lstr_rangfech.movimiento = ls_transaccion	
+			lstr_rangfech.tag = This.tag
 			if cbx_balance.checked then lstr_rangfech.opcion_reporte = 'BALANCE'
 			
 			if cbx_todas.checked then
@@ -126,6 +128,9 @@ destroy(this.cbx_balance)
 end on
 
 event open;//Override
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 sqlca.autocommit = true
 integer li_mes, li_ano
 
@@ -166,12 +171,23 @@ end event
 
 event close;Window lw_frame
 
+setredraw(false)
 lw_frame = ParentWindow()
-
 If IsValid(lw_frame) Then
-   lw_frame.PostEvent("ue_sheet_closed")
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
  End If
- Close(this)
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;
+constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_nom_ventana from w_cc_padre_rango_fecha`st_nom_ventana within w_rep_transacciones_cxp

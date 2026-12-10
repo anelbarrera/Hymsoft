@@ -11,7 +11,10 @@ end forward
 global type w_ventas_clientes_imp from w_fa_padre_reportes
 integer width = 3063
 integer height = 1656
+boolean enabled = false
 string title = "Informe de Ventas"
+string menuname = "m_hs"
+boolean controlmenu = false
 boolean minbox = false
 boolean maxbox = false
 boolean resizable = false
@@ -29,6 +32,8 @@ end variables
 on w_ventas_clientes_imp.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.st_sel_marca=create st_sel_marca
 this.ddlb_1=create ddlb_1
 iCurrent=UpperBound(this.Control)

@@ -572,11 +572,97 @@ end event
 
 event open;call super::open;this.y = 0
 this.x = 805
-w_hs_frame.Post Event ue_evaluar_panel_acciones()
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 setredraw(true)
 end event
 
 event ue_print;call super::ue_print;	OpenSheet(w_impresion_plan_cuentas,str.frame,2,Original!)		
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event ue_eliminar;call super::ue_eliminar;Long ll_encontro,ll_existe
+String ls_cuenta,ls_error
+Dec ldc_valor
+
+
+		if gf_mensaje('','Esta Seguro de Eliminar la Cuenta ?',2,1,'E') = 1 then
+			sqlca.autocommit = false			
+			
+			ls_cuenta = tab_1.tabpage_1.dw_1.getitemstring(tab_1.tabpage_1.dw_1.getrow(),'mg_cuenta')
+			
+			  SELECT count(*)  
+				 INTO :ll_existe  
+				 FROM coddiari  
+				WHERE ( coddiari.ddia_g_financiero = :str.g_financiero ) AND  
+						( coddiari.ddia_empresa = :str.empresa ) AND  
+						( coddiari.ddia_mg_cuenta = :ls_cuenta ) ;
+					if sqlca.sqlcode = -1 then
+						gf_mensaje('','Error al validar existencia '+sqlca.sqlerrtext,1,1,'E')
+						return
+					end if
+			if ll_existe > 0 then //Si ya tiene movimiento, debe reclasificarse para poder eliminarla
+				gf_mensaje('','La Cuenta tiene Movimiento, no se puede eliminar, Verifique !!!',1,1,'E')
+				return
+			else //Si no ha tenido movimiento, elimina del mayor
+				
+				 SELECT sum(comayor.mayo_ene_inicial + comayor.mayo_ene_db + comayor.mayo_ene_cr + comayor.mayo_feb_inicial + comayor.mayo_feb_db + comayor.mayo_feb_cr + comayor.mayo_mar_inicial   
+							+ comayor.mayo_mar_db + comayor.mayo_mar_cr + comayor.mayo_abr_inicial + comayor.mayo_abr_db + comayor.mayo_abr_cr + comayor.mayo_may_inicial + comayor.mayo_may_db
+							+ comayor.mayo_may_cr + 	comayor.mayo_jun_inicial + comayor.mayo_jun_db + comayor.mayo_jun_cr + comayor.mayo_jul_inicial + comayor.mayo_jul_db + 	comayor.mayo_jul_cr
+							+ comayor.mayo_ago_inicial + 	comayor.mayo_ago_db + comayor.mayo_ago_cr + comayor.mayo_sep_inicial + comayor.mayo_sep_db + comayor.mayo_sep_cr + comayor.mayo_oct_inicial
+							+ comayor.mayo_oct_db + comayor.mayo_oct_cr + comayor.mayo_nov_inicial + comayor.mayo_nov_db + comayor.mayo_nov_cr + comayor.mayo_dic_inicial + comayor.mayo_dic_db
+							+ comayor.mayo_dic_cr + comayor.mayo_cierre_inicial + comayor.mayo_cierre_db + comayor.mayo_cierre_cr)  
+					 INTO :ldc_valor   
+					 FROM comayor  
+					WHERE ( comayor.mayo_g_financiero = :str.g_financiero ) AND  
+							( comayor.mayo_empresa = :str.empresa ) AND  
+							( comayor.mayo_cuenta = :ls_cuenta ) ;   
+							if sqlca.sqlcode = -1 then
+								gf_mensaje('','Error al Buscar Movimiento en el Mayor '+sqlca.sqlerrtext,1,1,'E')
+								rollback;
+								sqlca.autocommit = true
+								return
+							end if
+					if ldc_valor > 0 then
+						gf_mensaje('','Es una cuenta de Resumen y hay Movimientos, Verifique !!!',1,1,'E')
+						return
+					end if
+				
+				  DELETE FROM comayor  
+					WHERE ( comayor.mayo_g_financiero = :str.g_financiero ) AND  
+							( comayor.mayo_empresa = :str.empresa ) AND  
+							( comayor.mayo_cuenta = :ls_cuenta );
+					if sqlca.sqlcode = -1 then
+						gf_mensaje('','Error al Eliminar del mayor '+sqlca.sqlerrtext,1,1,'E')
+						rollback;
+						sqlca.autocommit = true
+						return
+					end if
+			end if
+			
+			tab_1.tabpage_1.dw_1.deleterow(tab_1.tabpage_1.dw_1.getrow())			
+			if tab_1.tabpage_1.dw_1.update() = -1 then
+				ls_error = sqlca.sqlerrtext
+				rollback;
+				gf_mensaje('','Error al Elimiar Cuenta '+ls_error,1,1,'E')				
+				sqlca.autocommit = true
+				return
+			else
+				
+				ll_encontro = idw_5.find('mg_cuenta = "'+ls_cuenta+'"',1,idw_5.rowcount())
+				if ll_encontro > 0 then
+					idw_5.scrolltorow(ll_encontro)
+					idw_5.deleterow(ll_encontro)
+				end if
+				commit;
+			end if
+			sqlca.autocommit = true			
+			tab_1.tabpage_1.dw_1.insertrow(1)
+
+		end if
 end event
 
 type tab_1 from w_grampa_tab`tab_1 within w_plan_de_cuentas

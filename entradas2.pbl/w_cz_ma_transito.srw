@@ -1047,6 +1047,9 @@ event open;// Override
 /****************************************************************************************** 
  *												Presentación de la Ventana										*
  ******************************************************************************************/
+ IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 int		ll_are[] = {1}
 
 gf_center_win(This)
@@ -1675,10 +1678,17 @@ end if
 end event
 
 event activate;call super::activate;//this.changemenu(m_hs)
-
+gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
-event close;if isvalid(this) then close(this)
+event close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
 end event
 
 event ue_eliminar;//OverRide
@@ -1800,12 +1810,10 @@ Case 2
 End Choose
 end event
 
-event closequery;call super::closequery;/*ADD BY HGN/30/09/2002 para proceso unificado HABILITA BOTONES */
-if str_formato.viene_de ='unif' then 
-//	if w_cr_compras_unif.is_desact_ono_a_uno = '1' then //Proceso uno a uno deasactivado
-//		w_cr_compras_unif.Dynamic wf_habilita_todos()
-//	end if
-end if
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
 
 end event
 

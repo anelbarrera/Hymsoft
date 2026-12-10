@@ -576,12 +576,36 @@ this.x = 0
 this.y = 0
 dw_5.visible = true
 cbx_1.checked = true
+
+ 
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 end event
 
 event ue_imprimir;OpenWithParm(w_dw_print_options, dw_5)
 If Message.DoubleParm = -1 Then Return
 dw_5.Print(True)
 
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_nom_ventana from w_fa_padre_reportes`st_nom_ventana within w_fa_co_facturas_cab_det_99

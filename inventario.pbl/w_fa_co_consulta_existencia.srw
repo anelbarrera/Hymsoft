@@ -234,10 +234,13 @@ pb_2.visible = false
 //This.Hide()
 st_nom_ventana.text = this.classname()
 
-is_codigo = message.stringparm
+//is_codigo = message.stringparm
 
-//str_fa_formato lstr_datawin
-//lstr_datawin = message.powerobjectparm
+str_fa_formato lstr_datawin
+lstr_datawin = message.powerobjectparm
+IF Trim(lstr_datawin.tag) <> "" THEN
+	This.Tag = Trim(lstr_datawin.tag)
+END IF
 
 //dw_1.dataobject = lstr_datawin.datawindow
 
@@ -536,6 +539,7 @@ end event
 event activate;call super::activate;//if not isvalid(m_fa_rep) then
 //	this.changemenu(m_fa_rep)
 //end if
+gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 event timer;call super::timer;ii_tiempo ++
@@ -547,8 +551,7 @@ else
 end if
 end event
 
-event close; 
-Window lw_frame
+event close;Window lw_frame
 
 setredraw(false)
 lw_frame = ParentWindow()
@@ -559,11 +562,11 @@ if isvalid(this) then close(this)
  
 end event
 
-event closequery;call super::closequery;//destroy io_encryptor
-constant int SW_HIDE = 0
+event closequery;call super::closequery;constant int SW_HIDE = 0
 ShowWindow(Handle(this), SW_HIDE)
 
 This.SetRedraw(false)
+
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_fa_co_consulta_existencia

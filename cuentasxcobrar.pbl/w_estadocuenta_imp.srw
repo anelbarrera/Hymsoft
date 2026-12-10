@@ -23,6 +23,8 @@ integer y = 100
 integer width = 5655
 integer height = 2176
 string title = ""
+string menuname = "m_hs"
+boolean controlmenu = false
 long backcolor = 12639424
 cb_calcular cb_calcular
 em_monto em_monto
@@ -477,6 +479,8 @@ end function
 on w_estadocuenta_imp.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.cb_calcular=create cb_calcular
 this.em_monto=create em_monto
 this.cb_aplicar=create cb_aplicar
@@ -548,30 +552,30 @@ istr_rangfech = message.powerObjectParm
 
 // Se Desabilitan Botones del menu Principal
 
-if not isvalid(m_fa_rep) then ChangeMenu(m_fa_rep)
-m_fa_rep.m_archivo.m_guardar.toolbaritemvisible				=false
-m_fa_rep.m_archivo.m_guardar.visible							=false
-m_fa_rep.m_archivo.m_guardar.enabled							=false
-m_fa_rep.m_edicin.m_primerregistro.toolbaritemvisible		=true
-m_fa_rep.m_edicin.m_primerregistro.visible			  		=true
-m_fa_rep.m_edicin.m_adicionar.toolbaritemvisible			=false
-m_fa_rep.m_edicin.m_adicionar.visible							=false
-m_fa_rep.m_edicin.m_insertar.toolbaritemvisible				=false
-m_fa_rep.m_edicin.m_insertar.visible							=false
-m_fa_rep.m_edicin.m_eliminar.toolbaritemvisible				=false
-m_fa_rep.m_edicin.m_eliminar.visible							=false
-m_fa_rep.m_edicin.m_filtrar.toolbaritemvisible				=true
-m_fa_rep.m_edicin.m_filtrar.visible								=true
-m_fa_rep.m_edicin.m_sortear.toolbaritemvisible				=true
-m_fa_rep.m_edicin.m_sortear.visible								=true
-m_fa_rep.m_edicin.m_busqueda.toolbaritemvisible				=false
-m_fa_rep.m_edicin.m_busqueda.visible							=false
-m_fa_rep.m_edicin.m_ultimoregistro.toolbaritemvisible		=true
-m_fa_rep.m_edicin.m_ultimoregistro.visible					=true
-m_fa_rep.m_edicin.m_siguienteregistro.toolbaritemvisible	=true
-m_fa_rep.m_edicin.m_siguienteregistro.visible				=true
-m_fa_rep.m_edicin.m_registroanterior.toolbaritemvisible	=true
-m_fa_rep.m_edicin.m_registroanterior.visible					=true
+//if not isvalid(m_fa_rep) then ChangeMenu(m_fa_rep)
+//m_fa_rep.m_archivo.m_guardar.toolbaritemvisible				=false
+//m_fa_rep.m_archivo.m_guardar.visible							=false
+//m_fa_rep.m_archivo.m_guardar.enabled							=false
+//m_fa_rep.m_edicin.m_primerregistro.toolbaritemvisible		=true
+//m_fa_rep.m_edicin.m_primerregistro.visible			  		=true
+//m_fa_rep.m_edicin.m_adicionar.toolbaritemvisible			=false
+//m_fa_rep.m_edicin.m_adicionar.visible							=false
+//m_fa_rep.m_edicin.m_insertar.toolbaritemvisible				=false
+//m_fa_rep.m_edicin.m_insertar.visible							=false
+//m_fa_rep.m_edicin.m_eliminar.toolbaritemvisible				=false
+//m_fa_rep.m_edicin.m_eliminar.visible							=false
+//m_fa_rep.m_edicin.m_filtrar.toolbaritemvisible				=true
+//m_fa_rep.m_edicin.m_filtrar.visible								=true
+//m_fa_rep.m_edicin.m_sortear.toolbaritemvisible				=true
+//m_fa_rep.m_edicin.m_sortear.visible								=true
+//m_fa_rep.m_edicin.m_busqueda.toolbaritemvisible				=false
+//m_fa_rep.m_edicin.m_busqueda.visible							=false
+//m_fa_rep.m_edicin.m_ultimoregistro.toolbaritemvisible		=true
+//m_fa_rep.m_edicin.m_ultimoregistro.visible					=true
+//m_fa_rep.m_edicin.m_siguienteregistro.toolbaritemvisible	=true
+//m_fa_rep.m_edicin.m_siguienteregistro.visible				=true
+//m_fa_rep.m_edicin.m_registroanterior.toolbaritemvisible	=true
+//m_fa_rep.m_edicin.m_registroanterior.visible					=true
 
 ld_tiempo1 = Datetime(istr_rangfech.fecha1,00:00:00)
 ld_tiempo2 = Datetime(istr_rangfech.fecha2,00:00:00)
@@ -706,6 +710,7 @@ if istr_rangfech.tipo_bd > 0 then
 
 		if dw.rowcount() = 0 then
 			mensaje('Informacion', 'No se Encontraron Registros......','')
+			Return
 		end if
 
 		SetPointer(Arrow!)
@@ -752,6 +757,7 @@ if istr_rangfech.tipo_bd > 0 then
 
 		if dw.rowcount() = 0 then
 			mensaje('Informacion', 'No se Encontraron Registros......','')
+			Return	
 		end if
 
 		//dw.object.data_window.expression = "'"+"dw_cc_inf_est_cuen_clien_empresa"+"'"
@@ -799,6 +805,7 @@ if istr_rangfech.tipo_bd > 0 then
 
 		if dw.rowcount() = 0 then
 			mensaje('informacion', 'No se Encontraron Registros......','')
+			Return
 		end if
 
 		SetPointer(Arrow!)
@@ -849,6 +856,7 @@ CASE 'R'	//General Paises
 
 		if dw.rowcount() = 0 then
 			mensaje('informacion', 'No se Encontraron Registros......','')
+			Return
 		end if
 
 		SetPointer(Arrow!)
@@ -1103,6 +1111,8 @@ CASE 'R'	//General Paises
 
 		if dw.rowcount() = 0 then
 			mensaje('informacion', 'No se Encontraron Registros......','')
+			Return 
+			
 		end if
 
 		SetPointer(Arrow!)
@@ -1277,15 +1287,25 @@ event ue_primer_reg;//Override
 dw.scrollNextpage()
 end event
 
-event close;
-if isvalid(w_estadocuenta_imp) then
-	close(w_estadocuenta_imp)
-end if
-close(this)
+event close;Window lw_frame
+
 setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
 end event
 
 event open;call super::open;string ls_error
+
+str_rangofecha lstr_rangfech
+ 
+lstr_rangfech = message.powerobjectparm
+IF Trim(lstr_rangfech.tag) <> "" THEN
+	This.Tag = Trim(lstr_rangfech.tag)
+END IF
+
 dw_2.settransobject(sqlca)
 dw_3.settransobject(sqlca)
 
@@ -1322,7 +1342,13 @@ end event
 event ue_sort;call super::ue_sort;dw_1.groupcalc()
 end event
 
-event closequery;call super::closequery;setredraw(false)
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_estadocuenta_imp

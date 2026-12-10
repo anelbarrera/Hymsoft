@@ -2428,7 +2428,10 @@ end if
 this.setredraw(true)
 end event
 
-event open;call super::open;sqlca.autocommit = true
+event open;call super::open;IF Trim(message.stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
+sqlca.autocommit = true
 this.y = 0
 this.x = 0 //805
 dw = dw_2
@@ -2436,11 +2439,23 @@ end event
 
 event close;call super::close;Window lw_frame
 
+setredraw(false)
 lw_frame = ParentWindow()
-
 If IsValid(lw_frame) Then
-   lw_frame.PostEvent("ue_sheet_closed")
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
  End If
+if isvalid(this) then close(this)
+
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_nom_ventana from w_fa_padre`st_nom_ventana within w_transacciones_banco
@@ -3657,12 +3672,14 @@ date fecha, fecha1
 			str_formato1.codigo = ll_tercero
 			str_formato1.fecha1  = fecha
 			str_formato1.fecha2  = fecha1
-			Opensheetwithparm(w_estadocuenta_imp_cxp,str_formato1,str.frame,2,layered!)
+			str_formato1.tag = Parent.tag
+			Opensheetwithparm(w_estadocuenta_imp_cxp,str_formato1,w_hs_frame,2,layered!)
 		case	'CC'
 	
 				str_cc_formatos str_formato2		
 				str_formato2.tipo_bd = Pos(SQLCA.DBMS, "SQL Server")//0 sql
 				str_formato2.tercero = dw_1.getitemNumber(1,"btdi_tercero")
+				str_formato2.tag = Parent.tag
 				date ldt_fecha
 				ldt_fecha = date(gf_fecha_Serv())
 				lstr_rangfech.fecha1 = date(relativedate(date(gf_fecha_serv()), - 120)) //date('01/01/'+string(year(ldt_fecha) - 1 ))
@@ -3718,6 +3735,7 @@ date fecha, fecha1
 				lstr_rangfech.piepag      = '2'  
 				lstr_rangfech.tipocliente = 'N'
 				lstr_rangfech.tipo_orden = 'A'
+				lstr_rangfech.tag = parent.tag
 				  SELECT terc_descripcion  
 					 INTO :ls_nombre
 					 FROM dgmterce  
@@ -3758,6 +3776,8 @@ string text = "Mantenimiento"
 end type
 
 event clicked;str_cc_formatos str_formato1		
+
+str_formato1.tag = Parent.tag
 choose case dw_1.getitemstring(1,'btdi_aplica_origen')
 	case 'CP'		
 		str_formato1.tercero = dw_1.getitemnumber(1,'btdi_tercero')
@@ -4520,7 +4540,8 @@ event clicked;str_cc_formatos str_formato1
 str_formato1.tercero = dw_1.getitemnumber(1,'btdi_tercero')
 str_formato1.cuenta_banco = is_cuenta_bancaria
 str_formato1.banco = ii_banco
-OpenSheetwithparm(w_reporte_transacciones_bco,str_formato1,w_fa_fondo ,2, Layered!)
+str_formato1.tag = Parent.tag
+OpenSheetwithparm(w_reporte_transacciones_bco,str_formato1,w_hs_frame ,2, Layered!)
 
 end event
 
@@ -4682,6 +4703,6 @@ string pointer = "HyperLink!"
 string text = "Reporte de Compras"
 end type
 
-event clicked;Opensheet(w_ba_rep_pagos_todos,str.frame,2,layered!)
+event clicked;OpensheetWithParm(w_ba_rep_pagos_todos,Parent.tag,w_hs_frame,2,layered!)
 end event
 

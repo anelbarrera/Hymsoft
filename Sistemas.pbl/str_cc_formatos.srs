@@ -34,5 +34,6 @@
 	string		ruc
 	string		dv
 	string		aplicacion
+	string		tag
 end type
 

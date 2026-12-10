@@ -517,8 +517,8 @@ idw_1.reset()
 idw_1.insertrow(1)
 idw_1.setcolumn('terc_tercero')
 select max(terc_tercero) into :ll_tercero
-from dgmterce ;
-//where terc_tipop = 1;
+from dgmterce
+where terc_tipop = 1 and terc_tercero <> 99999 ;
 if sqlca.sqlcode = -1 then
 	gf_mensaje('','Error al seleccionar tercero',1,1,'E')
 end if
@@ -532,13 +532,19 @@ end if
 			where terc_tercero = :ll_tercero ;
 			if sqlca.sqlcode = -1 then
 				gf_mensaje('','Error al validar tercero',1,1,'E')
+				return
 			end if	
 			if li_existe > 0 then
 				ll_tercero ++
 			end if
 	loop
 	
-	  SELECT max(convert(numeric(8), prov_cod_proveedor))
+//	  SELECT max(convert(numeric(8), prov_cod_proveedor))
+	  SELECT max( CASE WHEN rtrim(prov_cod_proveedor) NOT LIKE '%[^0-9]%'
+                  AND rtrim(prov_cod_proveedor) <> ''
+                  AND len(rtrim(prov_cod_proveedor)) <= 8
+                 THEN convert(numeric(8), prov_cod_proveedor)
+            END )
 		 INTO :ll_codigo  
 		 FROM cpmprove  
 		WHERE ( cpmprove.prov_g_financiero = :str.g_financiero ) AND  
@@ -558,6 +564,7 @@ end if
 					prov_empresa		= :str.empresa ;					
 			if sqlca.sqlcode = -1 then
 				gf_mensaje('','Error al validar proveedores',1,1,'E')
+				return
 			end if	
 			if li_existe > 0 then
 				ll_codigo ++
@@ -567,11 +574,17 @@ end if
 	
 idw_1.setitem(1,'terc_tercero',ll_tercero)		
 idw_1.setitem(1,'prov_cod_proveedor',ls_codigo)		
+idw_1.setitem(1,'cpmprove_prov_mg_cuenta',is_cuenta)
 idw_1.setcolumn('dgmterce_terc_descripcion')
 end event
 
 event ue_aceptar;//override
-wf_grabar_cliente(tab_1.tabpage_1.dw_1, 1)			
+Choose Case tab_1.selectedtab
+	Case 1
+		wf_grabar_cliente(tab_1.tabpage_1.dw_1, 1)			
+	Case 2
+		wf_grabar_cliente(tab_1.tabpage_2.dw_2, 1)	
+End Choose
 
 end event
 
@@ -664,6 +677,7 @@ event closequery;//override
 this.triggerevent("ue_valida_todo")
 constant int SW_HIDE = 0
 ShowWindow(Handle(this), SW_HIDE)
+This.SetRedraw(false)
 
 end event
 
@@ -695,11 +709,19 @@ NEXT
 
 end event
 
-event open;call super::open;//this.y = 0
-//this.x = 805
+event open;call super::open;
+str_cc_formatos lstr_formato
+lstr_formato = message.powerobjectparm
 
-//w_hs_frame.Post Event ue_evaluar_panel_acciones()
- 
+If IsValid(lstr_formato) Then
+	IF Trim(lstr_formato.tag) <> "" THEN
+		This.Tag = Trim(lstr_formato.tag)
+	END IF
+Else
+	IF Trim(Message.StringParm) <> "" THEN
+		This.Tag = Trim(Message.StringParm)
+	END IF 
+End If
 end event
 
 event ue_print;call super::ue_print;	OpenSheet(w_impresion_proveedores,str.frame,2,Original!)		
@@ -760,6 +782,9 @@ event ue_eliminar;//Override
 
 		end if
 
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type tab_1 from w_grampa_tab`tab_1 within w_mant_proveedores

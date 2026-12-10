@@ -342,16 +342,7 @@
       <!-- 2. TRANSACCIONES                                                  -->
       <!-- ================================================================= -->
       <Category Text="Transacciones" Tag="CAT_TRANSACCIONES">
-        <Panel Text="Inventario" Tag="PAN_TRANS_INV">
-          <LargeButton Text="Ajustes Inventario" 
-                       PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\InventoryAdjust_16.png" 
-                       Clicked="ue_ribbon_click" 
-                       Tag="BTN_AJUSTES_INV" />
-          <LargeButton Text="Notas de Crédito" 
-                       PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\Transfer_16.png" 
-                       Clicked="ue_ribbon_click" 
-                       Tag="BTN_NCR" />
-        </Panel>
+       
 
         <Panel Text="Tesorería" Tag="PAN_TRANS_CAJA_BANCO">
           <LargeButton Text="Caja" 

@@ -54,11 +54,12 @@ If isDate(em_1.text) then
 			lstr_rangfech.fecha2 = date(em_2.text)
 			lstr_rangfech.cliente = idch_notercero.GetItemNumber(idch_notercero.Getrow(),"terc_tercero")			
 			lstr_rangfech.movimiento = ls_transaccion
+			lstr_rangfech.tag = This.tag
 			
 			OpenSheetWithParm(w_reporte_visas_imp,lstr_rangfech,this,1,Layered!)
 			
-			if not isvalid(m_cc_principal) then changemenu(m_cc_principal)
-			m_cc_principal.m_edicin.enabled = false
+//			if not isvalid(m_cc_principal) then changemenu(m_cc_principal)
+//			m_cc_principal.m_edicin.enabled = false
 			this.settoolbar(1,False)
 		Else
 			gf_Mensaje("Aviso","La fecha DESDE es Invalida, Verifique de que la fecha no es mayor que la fecha HASTA",1,1,'E')
@@ -106,6 +107,9 @@ destroy(this.uo_2)
 end on
 
 event open;//Override
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 sqlca.autocommit = true
 integer li_mes, li_ano
 
@@ -155,6 +159,26 @@ gf_fecha_ini_fecha_fin(ii_mes,ii_ann,ldt_fecha_ini,ldt_fecha_fin)
 
 
 
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+ 
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
 end event
 
 type st_nom_ventana from w_cc_padre_rango_fecha`st_nom_ventana within w_ventas_resumen

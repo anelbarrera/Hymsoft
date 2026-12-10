@@ -47,7 +47,12 @@ destroy(this.cb_1)
 destroy(this.dw_1)
 end on
 
-event open;this.y = 0
+event open; 
+IF Trim(message.stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
+
+this.y = 0
 this.x = 805
 sqlca.autocommit = true
 datetime ldt_fecha
@@ -70,11 +75,21 @@ end event
 
 event close;Window lw_frame
 
+setredraw(false)
 lw_frame = ParentWindow()
-
 If IsValid(lw_frame) Then
-   lw_frame.PostEvent("ue_sheet_closed")
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
  End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type uo_1 from u_ddcalen within w_ajustes_caja

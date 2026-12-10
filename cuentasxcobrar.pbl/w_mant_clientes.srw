@@ -691,6 +691,7 @@ select max(terc_tercero) into :ll_tercero
 from dgmterce where terc_tercero <> 99999;
 if sqlca.sqlcode = -1 then
 	gf_mensaje('','Error al seleccionar tercero '+sqlca.sqlerrtext,1,1,'E')
+	Return
 end if
 
 	ll_tercero ++
@@ -702,7 +703,8 @@ end if
 			where terc_tercero = :ll_tercero ;
 			if sqlca.sqlcode = -1 then
 				gf_mensaje('','Error al validar tercero '+sqlca.sqlerrtext,1,1,'E')
-			end if	
+				return
+			end if
 			if li_existe > 0 then
 				ll_tercero ++
 			end if
@@ -744,7 +746,9 @@ idw_1.setcolumn('dgmterce_terc_descripcion')
 end event
 
 event ue_aceptar;//override
-wf_grabar_cliente(tab_1.tabpage_1.dw_1, 1)			
+if idw_1.accepttext() = -1 then return
+if idw_2.accepttext() = -1 then return
+wf_grabar_cliente(idw_1, 1)
 
 end event
 
@@ -875,11 +879,85 @@ event open;//This.SetToolbar(1,true,AlignatTop!)
 //this.x = 805
 //This.Icon = str.icono
 //gf_acelerador()
+
+str_cc_formatos lstr_formato
+lstr_formato = message.powerobjectparm
+
+If IsValid(lstr_formato) Then
+	IF Trim(lstr_formato.tag) <> "" THEN
+		This.Tag = Trim(lstr_formato.tag)
+	END IF
+Else
+	IF Trim(Message.StringParm) <> "" THEN
+		This.Tag = Trim(Message.StringParm)
+	END IF 
+End If
 THIS.postevent("UE_POST_OPEN")
 //w_hs_frame.Post Event ue_evaluar_panel_acciones()
 end event
 
 event ue_print;call super::ue_print;	OpenSheet(w_impresion_clientes, str.frame,2,Original!)		
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event ue_eliminar;string ls_error
+Long ll_tercero
+Integer li_contador
+
+		ll_tercero = tab_1.tabpage_1.dw_1.getitemnumber(tab_1.tabpage_1.dw_1.getrow(), 'terc_tercero')		
+		
+		select count(*) into :li_contador
+		from cctmovim
+		where movi_g_financiero = :str.g_financiero and
+				movi_empresa		= :str.empresa and
+				movi_tercero		= :ll_tercero ;
+				if sqlca.sqlcode = -1 then
+					gf_mensaje('','Error al validar existencia '+sqlca.sqlerrtext,1,1,'E')
+				end if
+		if li_contador > 0 then
+			gf_mensaje('','El Cliente tiene movimientos registrados, no se puede eliminar, Verifique !!!',1,1,'E')
+			return
+		end if
+		
+		if gf_mensaje('','Esta Seguro de Eliminar el Cliente ?',2,1,'E') = 1 then
+			sqlca.autocommit = false
+
+			  DELETE FROM ccmclien  
+				WHERE ( ccmclien.clie_g_financiero = :str.g_financiero ) AND  
+						( ccmclien.clie_empresa = :str.empresa ) AND  
+						( ccmclien.clie_tercero = :ll_tercero )   ;
+				if sqlca.sqlcode = -1 then
+					ls_error = sqlca.sqlerrtext
+					rollback;
+					gf_mensaje('','Error al Eliminar Cliente '+ls_error,1,1,'E')				
+					sqlca.autocommit = true
+					return
+				end if
+			
+			tab_1.tabpage_1.dw_1.deleterow(tab_1.tabpage_1.dw_1.getrow())			
+			if tab_1.tabpage_1.dw_1.update() = -1 then
+				ls_error = sqlca.sqlerrtext
+				rollback;
+				gf_mensaje('','Error al Elimiar Cliente '+ls_error,1,1,'E')				
+				sqlca.autocommit = true
+				return
+			else
+				commit;
+			end if
+			sqlca.autocommit = true			
+			tab_1.tabpage_1.dw_1.insertrow(1)
+			select max(terc_tercero) into :ll_tercero
+			from dgmterce 
+			where terc_tipo = 1;
+			
+			if sqlca.sqlcode = -1 then
+				gf_mensaje('','Error al seleccionar tercero',1,1,'E')
+			end if
+			tab_1.tabpage_1.dw_1.setitem(1,'terc_tercero',ll_tercero + 1)					
+
+		end if
 end event
 
 type tab_1 from w_grampa_tab`tab_1 within w_mant_clientes

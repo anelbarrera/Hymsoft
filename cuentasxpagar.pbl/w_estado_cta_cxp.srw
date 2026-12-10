@@ -30,7 +30,6 @@ integer width = 2208
 integer height = 996
 boolean titlebar = true
 string title = "Estado de Cuenta Proveedores"
-boolean controlmenu = true
 boolean minbox = true
 boolean maxbox = true
 boolean resizable = true
@@ -98,7 +97,11 @@ destroy(this.em_fecha1)
 destroy(this.gb_1)
 end on
 
-event open;
+event open; 
+IF Trim(message.stringparm) <> "" THEN
+	This.Tag = Trim(message.stringparm)
+END IF
+
 gf_center_win(this)
 dw_1.settransobject( sqlca)
 em_fecha1.text = '01/01/'+string(year(date(gf_fecha_serv())))
@@ -114,7 +117,26 @@ dw_1.setfocus()
 sle_codigo.setfocus()
 end event
 
-event close;close(this)
+event close;
+Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+
+end event
+
+event closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+
 end event
 
 type sle_codigo from singlelineedit within w_estado_cta_cxp
@@ -375,6 +397,5 @@ string facename = "Arial"
 long textcolor = 16777215
 long backcolor = 8421376
 string text = "Rango de Fechas"
-borderstyle borderstyle = stylelowered!
 end type
 

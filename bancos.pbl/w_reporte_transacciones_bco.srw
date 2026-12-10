@@ -163,16 +163,37 @@ end event
 event open;call super::open;//str_informe = Message.PowerObjectParm
 //this.width  = 2680// this.width - 99
 //this.height = this.height - 90
+
+str_cc_formatos lstr_formato
+lstr_formato = message.powerobjectparm
+If IsValid(lstr_formato) Then
+	IF Trim(lstr_formato.tag) <> "" THEN
+		This.Tag = Trim(lstr_formato.tag)
+	END IF
+Else
+	IF Trim(Message.StringParm) <> "" THEN
+		This.Tag = Trim(Message.StringParm)
+	END IF
+End If
 end event
 
 event close;Window lw_frame
 
+setredraw(false)
 lw_frame = ParentWindow()
-
 If IsValid(lw_frame) Then
-   lw_frame.PostEvent("ue_sheet_closed")
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
  End If
- Close(this)
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_reporte_transacciones_bco

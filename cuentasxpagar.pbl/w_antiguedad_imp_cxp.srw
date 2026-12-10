@@ -25,7 +25,7 @@ global w_antiguedad_imp_cxp w_antiguedad_imp_cxp
 
 type variables
 str_rangofecha istr_rangfech
-
+str_general istr_gral
 end variables
 
 forward prototypes
@@ -118,13 +118,13 @@ end event
 event ue_post_open;call super::ue_post_open;string ls_fecha
 date ld_fecha
 
-ls_fecha = Message.StringParm	
+//ls_fecha = Message.StringParm	
 
 dw.Object.datawindow.print.preview = true
 
 dw.retrieve(str.g_financiero,str.empresa)
 
-dw_1.object.fecha.Expression ="'"+ ls_fecha+"'"
+dw_1.object.fecha.Expression ="'"+ istr_gral.fechap +"'"
 
 end event
 
@@ -135,6 +135,11 @@ event ue_siguiente_reg;dw.scrollNextpage()
 end event
 
 event open;//override
+
+istr_gral = message.powerobjectparm
+IF Trim(istr_gral.tag) <> "" THEN
+	This.Tag = Trim(istr_gral.tag)
+END IF
 This.Icon = str.icono
 this.postevent("ue_post_open")
 
@@ -163,6 +168,27 @@ Else
 	dw.Modify("DataWindow.Print.Preview = Yes")
 End If
  
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
+
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+ 
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type st_ayuda from w_cc_padre_reporte`st_ayuda within w_antiguedad_imp_cxp

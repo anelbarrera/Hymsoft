@@ -568,6 +568,9 @@ end event
 event open;call super::open;//this.y = 0
 //this.x = 805
 //w_hs_frame.Post Event ue_evaluar_panel_acciones()
+IF Trim(Message.StringParm) <> "" THEN
+	This.Tag = Trim(Message.StringParm)
+END IF
 end event
 
 event resize;call super::resize;//
@@ -615,6 +618,9 @@ if ib_blink then
 		idw_1.modify('pasaporte_vencido.visible = 0')
 	end if
 end if
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
 end event
 
 type tab_1 from w_grampa_tab`tab_1 within w_directorio_telefonico

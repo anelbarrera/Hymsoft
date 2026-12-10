@@ -56,5 +56,7 @@ global type str_general from structure
 	string		ruta_foto
 	string		producto
 	date		fecha
+	string		fechap
+	string		tag
 end type
 

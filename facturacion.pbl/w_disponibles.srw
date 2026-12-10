@@ -27,6 +27,8 @@ integer y = 240
 integer width = 3378
 integer height = 2320
 string title = "Productos Reservados por Pedidos"
+string menuname = "m_hs"
+boolean controlmenu = false
 long backcolor = 12639424
 cb_imprimir cb_imprimir
 st_1 st_1
@@ -177,6 +179,8 @@ end subroutine
 on w_disponibles.create
 int iCurrent
 call super::create
+if IsValid(this.MenuID) then destroy(this.MenuID)
+if this.MenuName = "m_hs" then this.MenuID = create m_hs
 this.cb_imprimir=create cb_imprimir
 this.st_1=create st_1
 this.dw_3=create dw_3
@@ -358,6 +362,31 @@ end event
 
 event open;call super::open;this.y = 0
 this.x = 805
+
+str_fa_formato lstr_datawin
+lstr_datawin = message.powerobjectparm
+IF Trim(lstr_datawin.tag) <> "" THEN
+	This.Tag = Trim(lstr_datawin.tag)
+END IF
+end event
+
+event activate;call super::activate;gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+end event
+
+event close;call super::close;Window lw_frame
+
+setredraw(false)
+lw_frame = ParentWindow()
+If IsValid(lw_frame) Then
+   lw_frame.PostEvent("ue_evaluar_panel_acciones")
+ End If
+if isvalid(this) then close(this)
+end event
+
+event closequery;call super::closequery;constant int SW_HIDE = 0
+ShowWindow(Handle(this), SW_HIDE)
+
+This.SetRedraw(false)
 end event
 
 type st_ayuda from w_fa_padre_reportes`st_ayuda within w_disponibles
@@ -934,16 +963,16 @@ event clicked;dw=this
 
 end event
 
-event editchanged;If not IsValid(m_fa_rep) Then
-	ChangeMenu(m_fa_rep)
-End If
+event editchanged;//If not IsValid(m_fa_rep) Then
+//	ChangeMenu(m_fa_rep)
+//End If
 
 end event
 
 event getfocus;dw = this
-If not IsValid(m_fa_rep) Then
-	ChangeMenu(m_fa_rep)
-End If
+//If not IsValid(m_fa_rep) Then
+//	ChangeMenu(m_fa_rep)
+//End If
 
 end event
 
