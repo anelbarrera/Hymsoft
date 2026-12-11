@@ -123,8 +123,9 @@ setredraw(false)
 lw_frame = ParentWindow()
 If IsValid(lw_frame) Then
    lw_frame.PostEvent("ue_evaluar_panel_acciones")
+	 CloseWithReturn(This,is_user)
  End If
-if isvalid(this) then CloseWithReturn(This,is_user)
+//if isvalid(this) then CloseWithReturn(This,is_user)
  
 end event
 
@@ -226,7 +227,7 @@ if sle_1.Text = '*' then 	  // No puede asignar un '*' como clave, ya que es un 
 else
 
 	ls_clave = sle_1.text
-	
+	is_user = em_user.text
 		  SELECT count(*)  
 			 INTO :li_ok  
 			 FROM faempbod  

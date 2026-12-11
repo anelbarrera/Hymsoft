@@ -2126,6 +2126,7 @@ if ldw_2.RowCount() > 0 then
 		ldw_2.Deleterow(ldw_2.Rowcount())
 	end if
 End if	
+ldw_2.accepttext()
 	//Setea el numero de linea a los registros del detalle
 	wf_setear_lineas_y_cantidades(ldw_2)
 	
@@ -2473,10 +2474,10 @@ end if
 //If w_fa_fondo.str_para.lista_emp_especial = 1 then
 //	openwithParm(w_dw_Print_options,tab_1.Tabpage_3.dw_8)
 //else
-  SELECT usua_nombre + ' '+usua_apellido  
+  SELECT usua_nombre   
     INTO :ls_nombre  
-    FROM ssmusuar  
-   WHERE ssmusuar.usua_id = :str.usuario   ;
+    FROM usuarios  
+   WHERE usua_id = :str.usuario   ;
 	if sqlca.sqlcode = -1 then
 		gf_mensaje('','Error al buscar nombre '+sqlca.sqlerrtext,1,1,'E')
 	end if

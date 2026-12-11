@@ -88,7 +88,10 @@ lw_sheet = this.GetActiveSheet()
 If IsValid(lw_sheet) Then
     // 1. Mostrar la pestaña de acciones
     this.wf_set_category_visible("CAT_ACCIONES", True)
-    
+
+    // Acción "Aprobar Pedido": solo visible para w_captura_pedidos
+    this.wf_set_button_visible("BTN_ACCION_APROBAR_PEDIDO", Lower(lw_sheet.ClassName()) = "w_captura_pedidos")
+
     // 2. Seleccionar automáticamente la pestaña "Acciones" para que quede activa
     If rbb_1.GetItemByTag("CAT_ACCIONES", lr_cat) = 1 Then
         rbb_1.SetActiveCategory(lr_cat.ItemHandle)
@@ -96,6 +99,7 @@ If IsValid(lw_sheet) Then
 Else
     // Al no haber ventanas abiertas, ocultar la pestaña
     this.wf_set_category_visible("CAT_ACCIONES", False)
+    this.wf_set_button_visible("BTN_ACCION_APROBAR_PEDIDO", False)
 End If
 
 // Forzar repintado del área cliente MDI
@@ -385,6 +389,8 @@ END IF
 
 // Ocultar la categoría unificada de acciones al iniciar la aplicación
 this.wf_set_category_visible("CAT_ACCIONES", False)
+// La acción "Aprobar Pedido" solo aparece con w_captura_pedidos activa
+this.wf_set_button_visible("BTN_ACCION_APROBAR_PEDIDO", False)
 
 //selecciona el nombre de la empresa
   SELECT dgmempre.empr_razon_social  , empr_acceso_especial, empr_valor_fixing, isnull(empr_clave_estados_de_cuenta,''), empr_bodegas_definidas, isnull(empr_bodega1,''), isnull(empr_bodega2,''), isnull(empr_bodega3,''), isnull(empr_bodega4,''), isnull(empr_bodega5,''), isnull(empr_bodega6,''), isnull(empr_bodega7,'')
@@ -1140,6 +1146,12 @@ Choose Case ls_tag
         lw_activa = parent.GetActiveSheet()
         If IsValid(lw_activa) Then lw_activa.DYNAMIC TriggerEvent("ue_vista")
 
+    Case "BTN_ACCION_APROBAR_PEDIDO"
+        lw_activa = parent.GetActiveSheet()
+        If IsValid(lw_activa) Then
+            If Lower(lw_activa.ClassName()) = "w_captura_pedidos" Then lw_activa.TriggerEvent("ue_aprobar_pedido")
+        End If
+
     Case "BTN_ACCION_CERRAR"
        lw_activa = parent.GetActiveSheet()
         If IsValid(lw_activa) Then
@@ -1746,6 +1758,13 @@ Choose Case ls_tag
 						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
 			END IF					
 	      parent.Post Event ue_evaluar_panel_acciones()	
+		Case 'BTN_INV_AJ_ACT_PREL'
+			OpenSheetWithParm(w_in_actualizar_ajustes,ls_tag,parent,0,original!)
+			IF IsValid(w_in_actualizar_ajustes) THEN
+						w_in_actualizar_ajustes.Tag = ls_tag
+						gnv_seg.of_aplicar_acciones_ventana(This, ls_tag)
+			END IF
+	      parent.Post Event ue_evaluar_panel_acciones()
 		Case 'BTN_INV_AJ_GEN_AUTO'
 			OpenSheetWithParm(w_in_generacion_ajustes,ls_tag,parent,0,original!)
 			IF IsValid(w_in_generacion_ajustes) THEN

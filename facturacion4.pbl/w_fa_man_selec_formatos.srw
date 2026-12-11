@@ -442,7 +442,7 @@ end if
 //	changemenu(m_fa_principal)
 //end if
 
-m_fa_principal.m_archivo.m_guardar.enabled = false
+//m_fa_principal.m_archivo.m_guardar.enabled = false
 end event
 
 event resize;//Override

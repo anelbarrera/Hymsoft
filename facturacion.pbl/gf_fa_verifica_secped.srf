@@ -20,7 +20,7 @@ string ls_max, ls_pedexit
 				WHERE ( fatdiari.fact_g_financiero = :str.g_financiero ) AND  
 						( fatdiari.fact_empresa = :str.empresa ) AND  
 						( fatdiari.fact_no_pedido = :ls_pedexit) AND  
-						( fatdiari.fact_ann = :w_fa_fondo.str_para.ano ) AND  
+						( fatdiari.fact_ann = :w_hs_frame.str_para.ano ) AND  
 						( fatdiari.fact_tipo = :as_tipo )   ;
 		if sqlca.sqlcode = -1 then
 			mensaje("Aviso","Error al Validar Existencia de la Factura",sqlca.sqlerrtext)

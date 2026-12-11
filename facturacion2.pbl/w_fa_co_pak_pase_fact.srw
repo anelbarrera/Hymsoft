@@ -152,7 +152,7 @@ END CHOOSE
 	
 end event
 
-event ue_pase;wf_efectuar_pase()
+event ue_pase();wf_efectuar_pase()
 end event
 
 public subroutine wf_cambuni ();//	 /*Función que hace el cambio de unidad para la banda de disponibles*/
@@ -900,10 +900,10 @@ lstr_pasef.numped = message.stringParm
 			  fact_usuario,				   fact_precio_a_utilizar,
 			  fact_viene_de_pedido,		fact_origen_venta,
 			  fact_ruc,			fact_dv,
-			  fact_provincia_fe,		fact_distrito, 	fact_corregimiento)  			
+			  fact_provincia_fe,		fact_distrito, 	fact_corregimiento,fact_actualizo_cargos)  			
      VALUES ( :str.g_financiero, 		:str.empresa,  
 			  :ls_tipo_fac,						:ls_num_sec,   
-           :w_fa_fondo.str_para.ano,   '0',
+           :w_hs_frame.str_para.ano,   '0',
            :ll_cliente,   					:ls_ruc_cli,   
            :ls_condi_pag,   				:li_tipovent,   
            :ls_tipomov,   					:li_numtraspa,   
@@ -927,7 +927,7 @@ lstr_pasef.numped = message.stringParm
 			  :ls_user,				 		   :li_precio_a_utilizar,
 			  1,									:ls_origen,
 			  :ls_ruc,				:ls_dv,
-			  :li_provincia,		:li_distrito,	:li_corregimiento)  ;					
+			  :li_provincia,		:li_distrito,	:li_corregimiento,'N')  ;					
 			  
 			If sqlca.sqlcode = -1  then
 				ls_error =sqlca.sqlerrtext
@@ -945,7 +945,7 @@ lstr_pasef.numped = message.stringParm
 				WHERE ( fadpecar.peca_g_financiero = :str.g_financiero ) AND  
 						( fadpecar.peca_empresa = :str.empresa ) AND  
 						( fadpecar.peca_no_pedido = :ls_no_pedido  ) AND  
-						( fadpecar.peca_ann = :li_ann_pedido) ; //w_fa_fondo.str_para.ano)   ;
+						( fadpecar.peca_ann = :li_ann_pedido) ; //w_hs_frame.str_para.ano)   ;
 
 			Open cur_fadpedid;
 				Fetch cur_fadpedid into :ll_cargo ;
@@ -971,7 +971,7 @@ lstr_pasef.numped = message.stringParm
 								  :str.empresa,
 								  :ls_tipo_fac,
 								  :ls_num_sec,   
-								  :w_fa_fondo.str_para.ano,   
+								  :w_hs_frame.str_para.ano,   
 								  :ll_cargo,   
 								  :ld_monto )  ;
 
@@ -995,7 +995,7 @@ lstr_pasef.numped = message.stringParm
 				WHERE ( fadvenpe.vped_g_financiero = :str.g_financiero ) AND  
 						( fadvenpe.vped_empresa = :str.empresa ) AND  
 						( fadvenpe.vped_no_pedido = :ls_no_pedido ) AND  
-						( fadvenpe.vped_ann = :li_ann_pedido ) ; //w_fa_fondo.str_para.ano )   ;
+						( fadvenpe.vped_ann = :li_ann_pedido ) ; //w_hs_frame.str_para.ano )   ;
 			
 			Open cur_fadvenfa;
 				Fetch cur_fadvenfa into :ll_vendedor;
@@ -1020,7 +1020,7 @@ lstr_pasef.numped = message.stringParm
 							  :str.empresa, 
 							  :ls_tipo_fac,
 							  :ls_num_sec,   
-							  :w_fa_fondo.str_para.ano,   
+							  :w_hs_frame.str_para.ano,   
 							  :ll_vendedor )  ;
 							  					
 							If sqlca.sqlcode = -1 then
@@ -1146,7 +1146,7 @@ lstr_pasef.numped = message.stringParm
 								  pedi_viene_de_pedido,		pedi_origen_venta )  			
 						  VALUES ( :str.g_financiero, 		:str.empresa,  
 								  :ls_tipo_fac,					'P'+:ls_no_pedido,   
-								  :w_fa_fondo.str_para.ano,   
+								  :w_hs_frame.str_para.ano,   
 								  :ll_cliente,   					:ls_ruc_cli,   
 								  :ls_condi_pag,   				:li_tipovent,   
 								  :ls_tipomov,   					:li_numtraspa,   
@@ -1180,7 +1180,7 @@ lstr_pasef.numped = message.stringParm
 											WHERE ( fadvenpe.vped_g_financiero = :str.g_financiero ) AND  
 													( fadvenpe.vped_empresa = :str.empresa ) AND  
 													( fadvenpe.vped_no_pedido = :ls_no_pedido ) AND  
-													( fadvenpe.vped_ann = :li_ann_pedido ) ; //w_fa_fondo.str_para.ano )   ;
+													( fadvenpe.vped_ann = :li_ann_pedido ) ; //w_hs_frame.str_para.ano )   ;
 										
 										Open cur_fadvenpe;
 											Fetch cur_fadvenpe into :ll_vendedor;
@@ -1205,7 +1205,7 @@ lstr_pasef.numped = message.stringParm
 														  :str.empresa, 
 														  :ls_tipo_fac,
 														  'P'+:ls_no_pedido,   
-														  :w_fa_fondo.str_para.ano,   
+														  :w_hs_frame.str_para.ano,   
 														  :ll_vendedor )  ;
 																			
 														If sqlca.sqlcode = -1 then
@@ -1273,7 +1273,7 @@ lstr_pasef.numped = message.stringParm
 									  dped_validado,					dped_vendedor )					 //Para que no recalcule nada en la factura
 								VALUES (:str.g_financiero,   		:str.empresa,   
 										  'P'+:ls_no_pedido,				:ll_linea_pedido,  
-										  :w_fa_fondo.str_para.ano,:ls_prod_serv,   
+										  :w_hs_frame.str_para.ano,:ls_prod_serv,   
 										  :ls_cod_item,   			:ls_desc_alter,   
 										  :ld_cubicaje,   			:ld_peso,   
 										  :ls_uni_peso,   			:ls_uni_prod,   
@@ -1358,7 +1358,7 @@ lstr_pasef.numped = message.stringParm
 				VALUES (:str.g_financiero,   		:str.empresa,   
 						  :ls_tipo_fac,				:ls_pedido,
 						  :ls_no_pedido,				:ll_linea_faddiari,  
-						  :w_fa_fondo.str_para.ano,:ls_prod_serv,   
+						  :w_hs_frame.str_para.ano,:ls_prod_serv,   
 						  :ls_cod_item,   			:ls_desc_alter,   
 						  :ld_cubicaje,   			:ld_peso,   
 						  :ls_uni_peso,   			:ls_uni_prod,   
@@ -1392,7 +1392,7 @@ lstr_pasef.numped = message.stringParm
 						WHERE ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
 								( fadpedid.dped_empresa = :str.empresa ) AND  
 								( fadpedid.dped_no_pedido = :ls_no_pedido ) AND  
-								( fadpedid.dped_ann =  :li_ann_pedido ) AND //w_fa_fondo.str_para.ano) AND  
+								( fadpedid.dped_ann =  :li_ann_pedido ) AND //w_hs_frame.str_para.ano) AND  
 								( fadpedid.dped_linea =  :li_linea) AND
 								( fadpedid.dped_codigo_item = :ls_cod_item) ;	
 				else //si tiene varias listas de empaque, que ponga como pasada solo la cantidad de la lista de empaque
@@ -1401,7 +1401,7 @@ lstr_pasef.numped = message.stringParm
 					WHERE ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
 							( fadpedid.dped_empresa = :str.empresa ) AND  
 							( fadpedid.dped_no_pedido = :ls_no_pedido ) AND  
-							( fadpedid.dped_ann =  :li_ann_pedido ) AND //w_fa_fondo.str_para.ano) AND  
+							( fadpedid.dped_ann =  :li_ann_pedido ) AND //w_hs_frame.str_para.ano) AND  
 							( fadpedid.dped_linea =  :li_linea) AND
 							( fadpedid.dped_codigo_item = :ls_cod_item) ;
 
@@ -1448,7 +1448,7 @@ lstr_pasef.numped = message.stringParm
    WHERE ( faddiari.facd_g_financiero = :str.g_financiero ) AND  
          ( faddiari.facd_empresa = :str.empresa ) AND  
          ( faddiari.facd_no_pedido =  :ls_num_sec  ) AND  
-      	( faddiari.facd_ann = :w_fa_fondo.str_para.ano ) ;
+      	( faddiari.facd_ann = :w_hs_frame.str_para.ano ) ;
 
 		If sqlca.sqlcode = -1  then
 			ls_error =sqlca.sqlerrtext
@@ -1466,7 +1466,7 @@ lstr_pasef.numped = message.stringParm
    WHERE ( fadpecar.peca_g_financiero = :str.g_financiero ) AND  
          ( fadpecar.peca_empresa = :str.empresa ) AND  
          ( fadpecar.peca_no_pedido = :ls_no_pedido ) AND  
-         ( fadpecar.peca_ann = :li_ann_pedido ) ; //w_fa_fondo.str_para.ano )   ;
+         ( fadpecar.peca_ann = :li_ann_pedido ) ; //w_hs_frame.str_para.ano )   ;
 			
 	If sqlca.sqlcode = -1  then
 		ls_error =sqlca.sqlerrtext
@@ -1490,7 +1490,7 @@ End If
 	CASE "S"
 		
 		ld_final = (ld_tot_montotot + ld_tot_gastostot ) - ld_tot_montotot * (li_por_descuento/100)
-		li_error = gf_clean_desc_pedi(ls_num_sec,w_fa_fondo.str_para.ano)
+		li_error = gf_clean_desc_pedi(ls_num_sec,w_hs_frame.str_para.ano)
 		
 	CASE "D"
 		
@@ -1499,12 +1499,12 @@ End If
 	CASE "F"
 		
 		ld_final = ld_tot_montotot + ld_tot_gastostot - li_por_descuento
-		li_error = gf_clean_desc_pedi(ls_num_sec,w_fa_fondo.str_para.ano)
+		li_error = gf_clean_desc_pedi(ls_num_sec,w_hs_frame.str_para.ano)
 		
 	CASE "N"
 		
 		ld_final = ld_tot_montotot + ld_tot_gastostot 
-		li_error = gf_clean_desc_pedi(ls_num_sec,w_fa_fondo.str_para.ano)
+		li_error = gf_clean_desc_pedi(ls_num_sec,w_hs_frame.str_para.ano)
 	
  END CHOOSE
 	
@@ -1527,7 +1527,7 @@ End If
    WHERE ( fatdiari.fact_g_financiero = :str.g_financiero ) AND  
          ( fatdiari.fact_empresa = :str.empresa ) AND
          ( fatdiari.fact_no_pedido = :ls_num_sec ) AND  
-         ( fatdiari.fact_ann = :w_fa_fondo.str_para.ano ) ;
+         ( fatdiari.fact_ann = :w_hs_frame.str_para.ano ) ;
 
 			If sqlca.sqlcode = -1  then
 				ls_error =sqlca.sqlerrtext
@@ -1543,7 +1543,7 @@ End If
 		WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
 				( fatpedid.pedi_empresa = :str.empresa ) AND  
 				( fatpedid.pedi_no_pedido = 'P'+:ls_no_pedido ) AND  
-				( fatpedid.pedi_ann =  :w_fa_fondo.str_para.ano) ;
+				( fatpedid.pedi_ann =  :w_hs_frame.str_para.ano) ;
 				If sqlca.sqlcode = -1  then
 					ls_error =sqlca.sqlerrtext
 					rollback using sqlca;
@@ -1603,7 +1603,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
          ( ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
          ( fadpedid.dped_empresa = :str.empresa ) AND  
          ( fadpedid.dped_no_pedido = :ls_no_pedido ) AND  
-         ( fadpedid.dped_ann = :li_ann_pedido ) AND //w_fa_fondo.str_para.ano ) AND  
+         ( fadpedid.dped_ann = :li_ann_pedido ) AND //w_hs_frame.str_para.ano ) AND  
          ( fadpedid.dped_cantidad * inamedid.medi_cantidad + fadpedid.dped_fraccion > fadpedid.dped_pasada ) )   ; 
 			If sqlca.sqlcode = -1  then
 				ls_error =sqlca.sqlerrtext
@@ -1659,7 +1659,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
 								  pedi_viene_de_pedido,		pedi_origen_venta)  			
 						  VALUES ( :str.g_financiero, 		:str.empresa,  
 								  :ls_tipo_fac,					'P'+:ls_no_pedido ,   
-								  :w_fa_fondo.str_para.ano,   
+								  :w_hs_frame.str_para.ano,   
 								  :ll_cliente,   					:ls_ruc_cli,   
 								  :ls_condi_pag,   				:li_tipovent,   
 								  :ls_tipomov,   					:li_numtraspa,   
@@ -1693,7 +1693,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
 											WHERE ( fadvenpe.vped_g_financiero = :str.g_financiero ) AND  
 													( fadvenpe.vped_empresa = :str.empresa ) AND  
 													( fadvenpe.vped_no_pedido = :ls_no_pedido ) AND  
-													( fadvenpe.vped_ann = :li_ann_pedido ) ; //w_fa_fondo.str_para.ano )   ;
+													( fadvenpe.vped_ann = :li_ann_pedido ) ; //w_hs_frame.str_para.ano )   ;
 										
 										Open cur_fadvenpe2;
 											Fetch cur_fadvenpe2 into :ll_vendedor;
@@ -1718,7 +1718,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
 														  :str.empresa, 
 														  :ls_tipo_fac,
 														  'P'+:ls_no_pedido ,   
-														  :w_fa_fondo.str_para.ano,   
+														  :w_hs_frame.str_para.ano,   
 														  :ll_vendedor )  ;
 																			
 														If sqlca.sqlcode = -1 then
@@ -1765,7 +1765,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
  )					 //Para que no recalcule nada en la factura
 				VALUES (:str.g_financiero,   		:str.empresa,   
 						  'P'+:ls_no_pedido,				:ll_linea_pedido,  
-						  :w_fa_fondo.str_para.ano,:ls_prod_serv,   
+						  :w_hs_frame.str_para.ano,:ls_prod_serv,   
 						  :ls_cod_item,   			:ls_desc_alter,   
 						  :ld_cubicaje,   			:ld_peso,   
 						  :ls_uni_peso,   			:ls_uni_prod,   
@@ -1799,7 +1799,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
 						WHERE ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
 								( fadpedid.dped_empresa = :str.empresa ) AND  
 								( fadpedid.dped_no_pedido = :ls_no_pedido ) AND  
-								( fadpedid.dped_ann =  :li_ann_pedido ) AND //w_fa_fondo.str_para.ano) AND  
+								( fadpedid.dped_ann =  :li_ann_pedido ) AND //w_hs_frame.str_para.ano) AND  
 								( fadpedid.dped_linea =  :li_linea) AND
 								( fadpedid.dped_codigo_item = :ls_cod_item) ;
 					
@@ -1844,7 +1844,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
    WHERE ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
          ( fadpedid.dped_empresa = :str.empresa ) AND  
          ( fadpedid.dped_no_pedido =  'P'+:ls_no_pedido  ) AND  
-      	( fadpedid.dped_ann = :w_fa_fondo.str_para.ano ) ;
+      	( fadpedid.dped_ann = :w_hs_frame.str_para.ano ) ;
 
 		If sqlca.sqlcode = -1  then
 			ls_error =sqlca.sqlerrtext
@@ -1865,7 +1865,7 @@ if lb_crear_encabezado and dw_7.rowcount() > 0 then //si entro a crear el encabe
    WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
          ( fatpedid.pedi_empresa = :str.empresa ) AND
          ( fatpedid.pedi_no_pedido = 'P'+:ls_no_pedido ) AND  
-         ( fatpedid.pedi_ann = :w_fa_fondo.str_para.ano ) ;
+         ( fatpedid.pedi_ann = :w_hs_frame.str_para.ano ) ;
 
 			If sqlca.sqlcode = -1  then
 				ls_error =sqlca.sqlerrtext
@@ -1912,7 +1912,7 @@ end if
 			WHERE ( fatempaq.enca_g_financiero = :str.g_financiero ) AND  
 					( fatempaq.enca_empresa = :str.empresa ) AND  
 					( fatempaq.enca_no_pedido = :ls_no_pedido ) AND  
-					( fatempaq.enca_ann_pedido = :li_ann_pedido ) AND //w_fa_fondo.str_para.ano ) AND
+					( fatempaq.enca_ann_pedido = :li_ann_pedido ) AND //w_hs_frame.str_para.ano ) AND
 					( fatempaq.enca_lista_empaque = :ls_lista_emp) AND
 					( fatempaq.enca_ann =  :ll_ann_emp) ;
 		

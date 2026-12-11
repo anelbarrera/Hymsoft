@@ -306,6 +306,10 @@
                     PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\Inv_AjGenPrel_16.png" 
                     Clicked="ue_menu_click" 
                     Tag="BTN_INV_AJ_GEN_PREL" />
+              <Item Text="Actualización de los Ajustes Preliminares"
+                    PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\Inv_AjGenPrel_16.png"
+                    Clicked="ue_menu_click"
+                    Tag="BTN_INV_AJ_ACT_PREL" />
               <Item Text="Generación Automática de Ajustes" 
                     PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\Inv_AjGenAuto_16.png" 
                     Clicked="ue_menu_click" 
@@ -665,6 +669,11 @@
                        PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\Delete_32.png" 
                        Clicked="ue_ribbon_click" 
                        Tag="BTN_ACCION_ELIMINAR" />
+          <!-- Exclusivo de w_captura_pedidos: se muestra/oculta desde w_hs_frame.ue_evaluar_panel_acciones -->
+          <LargeButton Text="Aprobar Pedido"
+                       PictureName="C:\Sistemas\Hymsoft\Images\Ribbon\Approve_32.png"
+                       Clicked="ue_ribbon_click"
+                       Tag="BTN_ACCION_APROBAR_PEDIDO" />
         </Panel>
 
         <Panel Text="Documento" Tag="PAN_ACC_DOC">

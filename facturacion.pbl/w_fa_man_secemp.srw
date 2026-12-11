@@ -17,6 +17,7 @@ end type
 end forward
 
 global type w_fa_man_secemp from w_fa_padre
+boolean visible = true
 integer width = 1554
 integer height = 716
 boolean minbox = false
@@ -69,7 +70,7 @@ end on
 event ue_aceptar;long ll_acepta
 string ls_sec_ret, ls_sec_new,ls_sec
 
-if w_fa_fondo.str_para.utiliza_decimales = 1 then
+if w_hs_frame.str_para.utiliza_decimales = 1 then
 	ls_sec_new = gf_fa_verifica_secped_cb(sle_1.text,is_por_my)
 else
 	ls_sec_new = gf_fa_verifica_secped(sle_1.text,is_por_my)
@@ -111,6 +112,7 @@ sle_1.text = is_pedi
 end event
 
 type st_nom_ventana from w_fa_padre`st_nom_ventana within w_fa_man_secemp
+boolean visible = false
 integer x = 18
 integer y = 516
 integer width = 654

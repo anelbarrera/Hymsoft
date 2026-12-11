@@ -1,5 +1,4 @@
-﻿//objectcomments Ventana para la Captura de Pedidos
-forward
+﻿forward
 global type w_captura_pedidos from w_fa_padre
 end type
 type dw_2 from datawindow within w_captura_pedidos
@@ -26,7 +25,7 @@ type pb_2 from picturebutton within w_captura_pedidos
 end type
 type st_2 from statictext within w_captura_pedidos
 end type
-type pb_3 from picturebutton within w_captura_pedidos
+type pb_31 from picturebutton within w_captura_pedidos
 end type
 type st_3 from statictext within w_captura_pedidos
 end type
@@ -70,7 +69,7 @@ dw_4 dw_4
 dw_5 dw_5
 pb_2 pb_2
 st_2 st_2
-pb_3 pb_3
+pb_31 pb_31
 st_3 st_3
 cb_3 cb_3
 dw_9 dw_9
@@ -148,8 +147,8 @@ li_ann    = ldw_1.GetItemNumber(ldw_1.Getrow(),"pedi_ann")
  
 if ls_pedido <> '0' and ls_pedido <> '' then
 	openWithParm(w_fa_man_clave_pedido,this)
-
-//	messagebox("Retorno",is_user)
+	is_user = message.stringparm
+messagebox("Retorno",is_user)
 	
 	if is_user <> '*' then		
 		dw_1.retrieve(str.g_financiero,str.empresa,ls_pedido,li_ann)		//Para que no mande rowchanged
@@ -1133,7 +1132,7 @@ this.dw_4=create dw_4
 this.dw_5=create dw_5
 this.pb_2=create pb_2
 this.st_2=create st_2
-this.pb_3=create pb_3
+this.pb_31=create pb_31
 this.st_3=create st_3
 this.cb_3=create cb_3
 this.dw_9=create dw_9
@@ -1154,7 +1153,7 @@ this.Control[iCurrent+9]=this.dw_4
 this.Control[iCurrent+10]=this.dw_5
 this.Control[iCurrent+11]=this.pb_2
 this.Control[iCurrent+12]=this.st_2
-this.Control[iCurrent+13]=this.pb_3
+this.Control[iCurrent+13]=this.pb_31
 this.Control[iCurrent+14]=this.st_3
 this.Control[iCurrent+15]=this.cb_3
 this.Control[iCurrent+16]=this.dw_9
@@ -1179,7 +1178,7 @@ destroy(this.dw_4)
 destroy(this.dw_5)
 destroy(this.pb_2)
 destroy(this.st_2)
-destroy(this.pb_3)
+destroy(this.pb_31)
 destroy(this.st_3)
 destroy(this.cb_3)
 destroy(this.dw_9)
@@ -1421,7 +1420,7 @@ str.frame.setmicrohelp('Pedido')
 //timer(1)
 
 //this.height = w_fa_fondo.height - 50
-pb_3.picturename = str.path+'\Art\dba_cancel.bmp'						
+pb_31.picturename = str.path+'\Art\dba_cancel.bmp'						
 end event
 
 event ue_print;////override
@@ -2017,8 +2016,10 @@ end event
 event activate;call super::activate;long ll_cliente, ll_fila
 
 gnv_seg.of_aplicar_acciones_ventana(w_hs_frame.rbb_1, this.tag)
+// Mostrar la acción "Aprobar Pedido" (exclusiva de esta ventana)
+w_hs_frame.wf_set_button_visible("BTN_ACCION_APROBAR_PEDIDO", True)
 
-if dw_1.rowcount() > 0 then 
+if dw_1.rowcount() > 0 then
 	ll_cliente = dw_1.getitemnumber(1,'pedi_cliente')
 end if
 
@@ -2031,6 +2032,10 @@ ll_fila = idwc_cliente.find('terc_tercero = '+string(ll_cliente),1,idwc_cliente.
 	end if
 end if
 
+end event
+
+event deactivate;call super::deactivate;// Ocultar la acción "Aprobar Pedido" al cambiar a otra ventana
+if IsValid(w_hs_frame) then w_hs_frame.wf_set_button_visible("BTN_ACCION_APROBAR_PEDIDO", False)
 end event
 
 event closequery;call super::closequery;setredraw(false)
@@ -3467,137 +3472,6 @@ alignment alignment = center!
 boolean focusrectangle = false
 end type
 
-type pb_3 from picturebutton within w_captura_pedidos
-boolean visible = false
-integer x = 3881
-integer y = 476
-integer width = 133
-integer height = 112
-integer taborder = 30
-boolean bringtotop = true
-integer textsize = -9
-integer weight = 700
-fontcharset fontcharset = ansi!
-fontpitch fontpitch = variable!
-fontfamily fontfamily = swiss!
-string facename = "Arial"
-string pointer = "HyperLink!"
-boolean originalsize = true
-string picturename = "C:\sistemas\hymsoft\Art\dba_cancel.bmp"
-alignment htextalign = left!
-end type
-
-event clicked;datetime ldt_fecha
-long ll_tercero
-decimal ld_monto
-string ls_detalle, ls_factura
-
-	if dw_1.getitemstring(1,'pedi_estado') = 'E' then
-		gf_mensaje('','La Factura ya fue Anulada, Verifique !!!',1,1,'E')
-		return		
-	elseif dw_1.getitemstring(1,'pedi_estado') = 'A' then
-		gf_mensaje('','Solo se pueden Anular facturas Actualizadas Verifique !!!',1,1,'E')
-		return				
-	elseif dw_1.getitemstring(1,'pedi_estado') = 'I' then
-		if gf_mensaje('','Esta Seguro de Anular la Factura ?',2,2,'E') = 1 then
-			
-			OpenWithParm(w_clave_autorizada, parent)
-
-			If is_user = "*" then
-				return
-			end if			
-			
-			sqlca.autocommit = false
-			
-			  UPDATE fadpedid  
-			  SET	dped_lote = convert(varchar(20), fadpedid.dped_cantidad),
-			  		dped_cantidad = 0,   
-					dped_fraccion = 0  
-			WHERE ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
-					( fadpedid.dped_empresa = :str.empresa ) AND  
-					( fadpedid.dped_no_pedido = :is_secuencia ) AND  
-					( fadpedid.dped_ann = :ii_ann )   ;
-			if sqlca.sqlcode = -1 then
-				gf_mensaje('','Error al Actualizar Detalle ' + sqlca.sqlerrtext,1,1,'E')
-				rollback;
-				sqlca.autocommit = true
-				return
-			end if
-			
-		   update fatpedid
-			 set pedi_estado = 'E',
-			 	  pedi_monto_pedi_total = 0,
-				  pedi_monto_final = 0,
-				  pedi_costos_total = 0,
-				  pedi_a_nombre = 'ANULADA - '+ pedi_a_nombre
-		 	FROM fatpedid  
-			WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
-					( fatpedid.pedi_empresa = :str.empresa ) AND  
-					( fatpedid.pedi_no_pedido = :is_secuencia ) AND  
-					( fatpedid.pedi_ann = :ii_ann ) ;
-			if sqlca.sqlcode = -1 then
-				gf_mensaje('','Error al Actualizar Encabezado ' + sqlca.sqlerrtext,1,1,'E')
-				rollback;
-				sqlca.autocommit = true
-				return
-			end if
-
-		//libera las ordenes asociadas a la factura
-		ls_factura = dw_1.getitemstring(1,'pedi_no_factura')
-		
-			  UPDATE fatpedid  
-				  SET pedi_factura_trafico = '',   
-						pedi_factura_impresa = 0,
-						pedi_fecha_impresion = null
-				WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
-						( fatpedid.pedi_empresa = 1 ) AND  
-						( fatpedid.pedi_factura_trafico = :ls_factura )   ;
-			if sqlca.sqlcode = -1 then
-				gf_mensaje('','Error al Liberar Ordenes ' + sqlca.sqlerrtext,1,1,'E')
-				rollback;
-				sqlca.autocommit = true
-				return
-			end if
-
-		
-			if not wf_anula_movimiento() then
-				sqlca.autocommit = true
-				rollback;
-				return
-			end if
-			
-			 ldt_fecha  = gf_fecha_serv()
-			 ll_tercero = dw_1.getitemnumber(1,'pedi_cliente')
-			 ld_monto	= dw_1.getitemnumber(1,'pedi_monto_final')
-			 ls_detalle = 'Se anulo la factura # '+dw_1.getitemstring(1,'pedi_no_factura')+' Por: $'+string(ld_monto,'##,###,##0.00')
-	
-			  INSERT INTO notas_clientes  
-				( nota_g_financiero,   
-				  nota_empresa,   
-				  nota_tercero,   
-				  nota_detalle,   
-				  nota_fecha,   
-				  nota_usuario )  
-			  VALUES ( :str.g_financiero,   
-						  :str.empresa,   
-						  :ll_tercero,   
-						  :ls_detalle,     
-						  :ldt_fecha,   
-						  :str.usuario )  ;
-				if sqlca.sqlcode = -1 then
-					gf_mensaje('','Error al registrar las notas '+sqlca.sqlerrtext,1,1,'E')
-				end if
-		
-			
-			dw_1.setitem(1,'pedi_estado',"E")									
-			commit;
-			sqlca.autocommit = true
-			gf_mensaje('','Anulación Exitosa',1,1,'E')
-		end if
-		
-	end if
-end event
-
 type st_3 from statictext within w_captura_pedidos
 boolean visible = false
 integer x = 3813
@@ -3635,281 +3509,281 @@ string facename = "Arial"
 string text = "Orden Fact."
 end type
 
-event clicked;//////override
+event clicked;////////override
 
-dw_1.accepttext()
-string ls_factura, ls_condicion_pago, ls_nombre, ls_direccion, ls_consignado, ls_marca, ls_tipo_movimiento, ls_factura_trafico, ls_descrip_grupo, &
-		 ls_cuenta, ls_pedido, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descrip, ls_buscar, ls_nombre_temp, ls_division, ls_grupo, ls_prod_original, &
-		 ls_direccion_temp, ls_pasaporte_temp, ls_linea_aerea_temp, ls_marca_temp, ls_consignado_temp, ls_tipo_temp, ls_cuenta_temp, ls_producto_temp
-integer li_ann, li_metal_pendiente, i, li_tipo_medida, li_encontro, li_factura_impresa, li_empresa = 2, j
-decimal{2} ld_monto_final, ld_monto_detalle, ld_fraccion, ld_cantidad, ld_cantidad_pieza, ld_valor_pendiente, ld_gastos, ld_gastos_temp, ld_monto_a_facturar
-datetime ldt_fecha, ldt_fecha_despacho, ldt_anterior, ldt_fecha_actual, ldt_fecha_impresion
-time lt_time
-lt_time = time('00:00:00.000000')
+//dw_1.accepttext()
+//string ls_factura, ls_condicion_pago, ls_nombre, ls_direccion, ls_consignado, ls_marca, ls_tipo_movimiento, ls_factura_trafico, ls_descrip_grupo, &
+//		 ls_cuenta, ls_pedido, ls_pasaporte, ls_linea_aerea, ls_producto, ls_descrip, ls_buscar, ls_nombre_temp, ls_division, ls_grupo, ls_prod_original, &
+//		 ls_direccion_temp, ls_pasaporte_temp, ls_linea_aerea_temp, ls_marca_temp, ls_consignado_temp, ls_tipo_temp, ls_cuenta_temp, ls_producto_temp
+//integer li_ann, li_metal_pendiente, i, li_tipo_medida, li_encontro, li_factura_impresa, li_empresa = 2, j
+//decimal{2} ld_monto_final, ld_monto_detalle, ld_fraccion, ld_cantidad, ld_cantidad_pieza, ld_valor_pendiente, ld_gastos, ld_gastos_temp, ld_monto_a_facturar
+//datetime ldt_fecha, ldt_fecha_despacho, ldt_anterior, ldt_fecha_actual, ldt_fecha_impresion
+//time lt_time
+//lt_time = time('00:00:00.000000')
 
-if is_secuencia = '' then return
+//if is_secuencia = '' then return
 
-if dw_1.getitemstring(1,'pedi_estado') = 'A' then
-	return
-end if
+//if dw_1.getitemstring(1,'pedi_estado') = 'A' then
+//	return
+//end if
 	
-	dw_9.reset()
+//	dw_9.reset()
 
-	ls_factura = dw_1.getitemstring(1,'pedi_no_factura')
-	li_ann	  = dw_1.getitemnumber(1,'pedi_ann')
-	ldt_fecha_actual = datetime(date(gf_fecha_serv()),lt_time)
+//	ls_factura = dw_1.getitemstring(1,'pedi_no_factura')
+//	li_ann	  = dw_1.getitemnumber(1,'pedi_ann')
+//	ldt_fecha_actual = datetime(date(gf_fecha_serv()),lt_time)
 	
-	 DECLARE fac_encab CURSOR FOR  
-  SELECT isnull(fatpedid.pedi_condicion_pago,''),   
-         fatpedid.pedi_fecha,   
-         isnull(fatpedid.pedi_a_nombre,''),   
-         isnull(fatpedid.pedi_a_nombre_direccion,''),   
-         isnull(fatpedid.pedi_consignado,''),   
-         isnull(fatpedid.pedi_monto_final,0),   
-         isnull(fatpedid.pedi_marca,''),   
-         isnull(fatpedid.pedi_tipo_movimiento,''),   
-         isnull(fatpedid.pedi_ruc_cliente,''),   
-         fatpedid.pedi_no_pedido,   
-         fatpedid.pedi_fecha_despacho,   
-         isnull(fatpedid.pedi_pasaporte,''),   
-         isnull(fatpedid.pedi_linea_aerea,''),
-			fatpedid.pedi_metal_pendiente,
-			isnull(fatpedid.pedi_gastos_total,0),
-			isnull(fatpedid.pedi_factura_trafico,''),
-			isnull(fatpedid.pedi_factura_impresa,0),
-			fatpedid.pedi_fecha_impresion,
-			isnull(fatpedid.pedi_monto_a_facturar,0)
-    FROM fatpedid  
-   WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
-         ( fatpedid.pedi_empresa = :str.empresa ) AND  
-         ( fatpedid.pedi_tipo = '0' ) AND  
-         ( fatpedid.pedi_ann = :li_ann ) AND  
-         ( fatpedid.pedi_no_factura = :ls_factura )   ;
-		if sqlca.sqlcode = -1 then
-			gf_mensaje('','Error al declarar cursor '+sqlca.sqlerrtext,1,1,'E')
-		end if
+//	 DECLARE fac_encab CURSOR FOR  
+//  SELECT isnull(fatpedid.pedi_condicion_pago,''),   
+//         fatpedid.pedi_fecha,   
+//         isnull(fatpedid.pedi_a_nombre,''),   
+//         isnull(fatpedid.pedi_a_nombre_direccion,''),   
+//         isnull(fatpedid.pedi_consignado,''),   
+//         isnull(fatpedid.pedi_monto_final,0),   
+//         isnull(fatpedid.pedi_marca,''),   
+//         isnull(fatpedid.pedi_tipo_movimiento,''),   
+//         isnull(fatpedid.pedi_ruc_cliente,''),   
+//         fatpedid.pedi_no_pedido,   
+//         fatpedid.pedi_fecha_despacho,   
+//         isnull(fatpedid.pedi_pasaporte,''),   
+//         isnull(fatpedid.pedi_linea_aerea,''),
+//			fatpedid.pedi_metal_pendiente,
+//			isnull(fatpedid.pedi_gastos_total,0),
+//			isnull(fatpedid.pedi_factura_trafico,''),
+//			isnull(fatpedid.pedi_factura_impresa,0),
+//			fatpedid.pedi_fecha_impresion,
+//			isnull(fatpedid.pedi_monto_a_facturar,0)
+//    FROM fatpedid  
+//   WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
+//         ( fatpedid.pedi_empresa = :str.empresa ) AND  
+//         ( fatpedid.pedi_tipo = '0' ) AND  
+//         ( fatpedid.pedi_ann = :li_ann ) AND  
+//         ( fatpedid.pedi_no_factura = :ls_factura )   ;
+//		if sqlca.sqlcode = -1 then
+//			gf_mensaje('','Error al declarar cursor '+sqlca.sqlerrtext,1,1,'E')
+//		end if
 	
-	open fac_encab ;
+//	open fac_encab ;
 	
-	fetch fac_encab into :ls_condicion_pago, :ldt_fecha, :ls_nombre, :ls_direccion, :ls_consignado, &
-					 :ld_monto_final, :ls_marca, :ls_tipo_movimiento, :ls_cuenta, :ls_pedido, :ldt_fecha_despacho, &
-					 :ls_pasaporte, :ls_linea_aerea, :li_metal_pendiente, :ld_gastos, :ls_factura_trafico, :li_factura_impresa, :ldt_fecha_impresion, :ld_monto_a_facturar ;
-		if sqlca.sqlcode = -1 then
-			gf_mensaje('','Error en el fetch '+sqlca.sqlerrtext,1,1,'E')
-		end if			 
+//	fetch fac_encab into :ls_condicion_pago, :ldt_fecha, :ls_nombre, :ls_direccion, :ls_consignado, &
+//					 :ld_monto_final, :ls_marca, :ls_tipo_movimiento, :ls_cuenta, :ls_pedido, :ldt_fecha_despacho, &
+//					 :ls_pasaporte, :ls_linea_aerea, :li_metal_pendiente, :ld_gastos, :ls_factura_trafico, :li_factura_impresa, :ldt_fecha_impresion, :ld_monto_a_facturar ;
+//		if sqlca.sqlcode = -1 then
+//			gf_mensaje('','Error en el fetch '+sqlca.sqlerrtext,1,1,'E')
+//		end if			 
 	
-	DO WHILE SQLCA.sqlcode = 0
+//	DO WHILE SQLCA.sqlcode = 0
 	
-		//inserta en el dw, ENCABEZADO
-		if dw_9.rowcount() = 0 then
-			dw_9.insertrow(1)			
-		end if
+//		//inserta en el dw, ENCABEZADO
+//		if dw_9.rowcount() = 0 then
+//			dw_9.insertrow(1)			
+//		end if
 		
 				
-		if isnull(dw_9.getitemstring(1,'pedi_no_factura'))  then dw_9.setitem(1,'pedi_no_factura', ls_factura)
-		if isnull(dw_9.getitemstring(1,'pedi_no_pedido'))  then dw_9.setitem(1,'pedi_no_pedido', ls_pedido)
-		dw_9.setitem(1,'pedi_fecha', ldt_fecha)
-		dw_9.setitem(1,'pedi_fecha_despacho', ldt_fecha_despacho)		
-		ls_nombre_temp = dw_9.getitemstring(1,'pedi_a_nombre')
-		if isnull(ls_nombre_temp) or ls_nombre_temp = '' then dw_9.setitem(1,'pedi_a_nombre', ls_nombre)		
-		ls_direccion_temp = dw_9.getitemstring(1,'pedi_a_nombre_direccion')
-		if isnull(ls_direccion_temp) or ls_direccion_temp = '' then dw_9.setitem(1,'pedi_a_nombre_direccion', ls_direccion)		
-		ls_marca_temp = dw_9.getitemstring(1,'pedi_marca')
-		if isnull(ls_marca_temp) or ls_marca_temp = '' then dw_9.setitem(1,'pedi_marca', ls_marca)				
-		ls_pasaporte_temp = dw_9.getitemstring(1,'pedi_pasaporte')
-		if isnull(ls_pasaporte_temp) or ls_pasaporte_temp = ''  then dw_9.setitem(1,'pedi_pasaporte', ls_pasaporte)						
-		ls_consignado_temp = dw_9.getitemstring(1,'pedi_consignado')
-		if isnull(ls_consignado_temp) or ls_consignado_temp = '' then dw_9.setitem(1,'pedi_consignado', ls_consignado)						
-		ls_linea_aerea_temp = dw_9.getitemstring(1,'pedi_linea_aerea')		
-		if isnull(ls_linea_aerea_temp) or ls_linea_aerea_temp = ''  then dw_9.setitem(1,'pedi_linea_aerea', ls_linea_aerea)						
-		ls_pasaporte_temp = dw_9.getitemstring(1,'pedi_pasaporte')
-		if isnull(ls_pasaporte_temp) or ls_pasaporte_temp = ''  then dw_9.setitem(1,'pedi_pasaporte', ls_pasaporte)						
-		ls_pasaporte_temp = dw_9.getitemstring(1,'pedi_tipo_movimiento')
-		if isnull(ls_pasaporte_temp) or ls_pasaporte_temp = ''  then dw_9.setitem(1,'pedi_tipo_movimiento', ls_tipo_movimiento)								
-		ls_cuenta_temp = dw_9.getitemstring(1,'pedi_ruc_cliente')
-		if isnull(ls_cuenta_temp) or ls_cuenta_temp = '' then dw_9.setitem(1,'pedi_ruc_cliente', ls_cuenta)						
-		ls_tipo_temp  = dw_9.getitemstring(1,'pedi_condicion_pago')
-		if isnull(ls_tipo_temp) or ls_tipo_temp = '' then dw_9.setitem(1,'pedi_condicion_pago', ls_condicion_pago)								
-		ld_gastos_temp = dw_9.getitemnumber(1,'gastos')
-		if isnull(ld_gastos_temp) then ld_gastos_temp = 0
-		dw_9.setitem(1,'gastos', 0)  //ld_gastos_temp + ld_gastos)
-		dw_9.setitem(1,'pedi_usuario', str.usuario )
+//		if isnull(dw_9.getitemstring(1,'pedi_no_factura'))  then dw_9.setitem(1,'pedi_no_factura', ls_factura)
+//		if isnull(dw_9.getitemstring(1,'pedi_no_pedido'))  then dw_9.setitem(1,'pedi_no_pedido', ls_pedido)
+//		dw_9.setitem(1,'pedi_fecha', ldt_fecha)
+//		dw_9.setitem(1,'pedi_fecha_despacho', ldt_fecha_despacho)		
+//		ls_nombre_temp = dw_9.getitemstring(1,'pedi_a_nombre')
+//		if isnull(ls_nombre_temp) or ls_nombre_temp = '' then dw_9.setitem(1,'pedi_a_nombre', ls_nombre)		
+//		ls_direccion_temp = dw_9.getitemstring(1,'pedi_a_nombre_direccion')
+//		if isnull(ls_direccion_temp) or ls_direccion_temp = '' then dw_9.setitem(1,'pedi_a_nombre_direccion', ls_direccion)		
+//		ls_marca_temp = dw_9.getitemstring(1,'pedi_marca')
+//		if isnull(ls_marca_temp) or ls_marca_temp = '' then dw_9.setitem(1,'pedi_marca', ls_marca)				
+//		ls_pasaporte_temp = dw_9.getitemstring(1,'pedi_pasaporte')
+//		if isnull(ls_pasaporte_temp) or ls_pasaporte_temp = ''  then dw_9.setitem(1,'pedi_pasaporte', ls_pasaporte)						
+//		ls_consignado_temp = dw_9.getitemstring(1,'pedi_consignado')
+//		if isnull(ls_consignado_temp) or ls_consignado_temp = '' then dw_9.setitem(1,'pedi_consignado', ls_consignado)						
+//		ls_linea_aerea_temp = dw_9.getitemstring(1,'pedi_linea_aerea')		
+//		if isnull(ls_linea_aerea_temp) or ls_linea_aerea_temp = ''  then dw_9.setitem(1,'pedi_linea_aerea', ls_linea_aerea)						
+//		ls_pasaporte_temp = dw_9.getitemstring(1,'pedi_pasaporte')
+//		if isnull(ls_pasaporte_temp) or ls_pasaporte_temp = ''  then dw_9.setitem(1,'pedi_pasaporte', ls_pasaporte)						
+//		ls_pasaporte_temp = dw_9.getitemstring(1,'pedi_tipo_movimiento')
+//		if isnull(ls_pasaporte_temp) or ls_pasaporte_temp = ''  then dw_9.setitem(1,'pedi_tipo_movimiento', ls_tipo_movimiento)								
+//		ls_cuenta_temp = dw_9.getitemstring(1,'pedi_ruc_cliente')
+//		if isnull(ls_cuenta_temp) or ls_cuenta_temp = '' then dw_9.setitem(1,'pedi_ruc_cliente', ls_cuenta)						
+//		ls_tipo_temp  = dw_9.getitemstring(1,'pedi_condicion_pago')
+//		if isnull(ls_tipo_temp) or ls_tipo_temp = '' then dw_9.setitem(1,'pedi_condicion_pago', ls_condicion_pago)								
+//		ld_gastos_temp = dw_9.getitemnumber(1,'gastos')
+//		if isnull(ld_gastos_temp) then ld_gastos_temp = 0
+//		dw_9.setitem(1,'gastos', 0)  //ld_gastos_temp + ld_gastos)
+//		dw_9.setitem(1,'pedi_usuario', str.usuario )
 
-		fetch fac_encab into :ls_condicion_pago, :ldt_fecha, :ls_nombre, :ls_direccion, :ls_consignado, &
-					 :ld_monto_final, :ls_marca, :ls_tipo_movimiento, :ls_cuenta, :ls_pedido, :ldt_fecha_despacho, &
-					 :ls_pasaporte, :ls_linea_aerea, :li_metal_pendiente, :ld_gastos, :ls_factura_trafico, :li_factura_impresa, :ldt_fecha_impresion, :ld_monto_a_facturar;
-		if sqlca.sqlcode = -1 then
-			gf_mensaje('','Error en el fetch '+sqlca.sqlerrtext,1,1,'E')
-		end if			 
+//		fetch fac_encab into :ls_condicion_pago, :ldt_fecha, :ls_nombre, :ls_direccion, :ls_consignado, &
+//					 :ld_monto_final, :ls_marca, :ls_tipo_movimiento, :ls_cuenta, :ls_pedido, :ldt_fecha_despacho, &
+//					 :ls_pasaporte, :ls_linea_aerea, :li_metal_pendiente, :ld_gastos, :ls_factura_trafico, :li_factura_impresa, :ldt_fecha_impresion, :ld_monto_a_facturar;
+//		if sqlca.sqlcode = -1 then
+//			gf_mensaje('','Error en el fetch '+sqlca.sqlerrtext,1,1,'E')
+//		end if			 
 		
-	loop
+//	loop
 	
-	close fac_encab ;
+//	close fac_encab ;
 	
 	
-	//Busca el detalle de la orden
-		DECLARE fac_deta CURSOR FOR  
-		SELECT  d.dped_codigo_item,
-        SUM(d.dped_monto_final)        AS monto_final,
-        SUM(d.dped_fraccion)  AS fraccion,
-        MAX(m.medi_tipo_medida)        AS tipo_medida,
-        CASE
-            WHEN MAX(m.medi_tipo_medida) = 5   THEN MAX(p.prod_descripcion_dos)
-            WHEN MAX(p.prod_division) = '004'  THEN MAX(g.agru_descripcion_grupo)
-            ELSE MAX(dv.adiv_nombre_trafico)
-        END                            AS dped_descripcion_alterna,
-        SUM(CASE
-                WHEN d.dped_cantidad < 0 AND d.dped_rebajar = 0 THEN 0
-                WHEN m.medi_tipo_medida = 10 THEN 0
-                ELSE d.dped_cantidad
-            END)                       AS cantidad,
-        SUM(CASE
-                WHEN d.dped_cantidad < 0 AND d.dped_rebajar = 0 THEN 0
-                WHEN m.medi_tipo_medida <> 10 THEN 0
-                ELSE d.dped_cantidad
-            END)                       AS cantidad_pz,
-        MAX(p.prod_division)           AS division,
-        MAX(p.prod_grupo)              AS grupo,
-        MAX(p.prod_producto_dos)       AS prod_original
-		  FROM    fadpedid d
-        INNER JOIN inmprodu p
-                ON  p.prod_g_financiero = d.dped_g_financiero
-                AND p.prod_empresa      = d.dped_empresa
-                AND p.prod_producto     = d.dped_codigo_item
-        INNER JOIN inamedid m
-                ON  m.medi_medida       = d.dped_unidad_venta
-        INNER JOIN inaaranc a
-                ON  a.aran_arancel      = p.prod_arancel
-        INNER JOIN cradivis dv
-                ON  dv.adiv_g_financiero = p.prod_g_financiero
-                AND dv.adiv_empresa      = p.prod_empresa
-                AND dv.adiv_codigo_div   = p.prod_division
-        LEFT JOIN cragrupo g
-                ON  g.agru_g_financiero = p.prod_g_financiero
-                AND g.agru_empresa      = p.prod_empresa
-                AND g.agru_codigo_div   = p.prod_division
-                AND g.agru_codigo_grupo = p.prod_grupo
-		WHERE   d.dped_g_financiero = :str.g_financiero
-  		AND   d.dped_empresa      = :str.empresa
-  		AND   d.dped_no_pedido    = :ls_pedido
-  		AND   d.dped_ann          = :li_ann
-		GROUP BY d.dped_codigo_item;
-		if sqlca.sqlcode = -1 then
-			gf_mensaje('','Error al declarar cursor detalle'+sqlca.sqlerrtext,1,1,'E')
-		end if
+//	//Busca el detalle de la orden
+//		DECLARE fac_deta CURSOR FOR  
+//		SELECT  d.dped_codigo_item,
+//        SUM(d.dped_monto_final)        AS monto_final,
+//        SUM(d.dped_fraccion)  AS fraccion,
+//        MAX(m.medi_tipo_medida)        AS tipo_medida,
+//        CASE
+//            WHEN MAX(m.medi_tipo_medida) = 5   THEN MAX(p.prod_descripcion_dos)
+//            WHEN MAX(p.prod_division) = '004'  THEN MAX(g.agru_descripcion_grupo)
+//            ELSE MAX(dv.adiv_nombre_trafico)
+//        END                            AS dped_descripcion_alterna,
+//        SUM(CASE
+//                WHEN d.dped_cantidad < 0 AND d.dped_rebajar = 0 THEN 0
+//                WHEN m.medi_tipo_medida = 10 THEN 0
+//                ELSE d.dped_cantidad
+//            END)                       AS cantidad,
+//        SUM(CASE
+//                WHEN d.dped_cantidad < 0 AND d.dped_rebajar = 0 THEN 0
+//                WHEN m.medi_tipo_medida <> 10 THEN 0
+//                ELSE d.dped_cantidad
+//            END)                       AS cantidad_pz,
+//        MAX(p.prod_division)           AS division,
+//        MAX(p.prod_grupo)              AS grupo,
+//        MAX(p.prod_producto_dos)       AS prod_original
+//		  FROM    fadpedid d
+//        INNER JOIN inmprodu p
+//                ON  p.prod_g_financiero = d.dped_g_financiero
+//                AND p.prod_empresa      = d.dped_empresa
+//                AND p.prod_producto     = d.dped_codigo_item
+//        INNER JOIN inamedid m
+//                ON  m.medi_medida       = d.dped_unidad_venta
+//        INNER JOIN inaaranc a
+//                ON  a.aran_arancel      = p.prod_arancel
+//        INNER JOIN cradivis dv
+//                ON  dv.adiv_g_financiero = p.prod_g_financiero
+//                AND dv.adiv_empresa      = p.prod_empresa
+//                AND dv.adiv_codigo_div   = p.prod_division
+//        LEFT JOIN cragrupo g
+//                ON  g.agru_g_financiero = p.prod_g_financiero
+//                AND g.agru_empresa      = p.prod_empresa
+//                AND g.agru_codigo_div   = p.prod_division
+//                AND g.agru_codigo_grupo = p.prod_grupo
+//		WHERE   d.dped_g_financiero = :str.g_financiero
+//  		AND   d.dped_empresa      = :str.empresa
+//  		AND   d.dped_no_pedido    = :ls_pedido
+//  		AND   d.dped_ann          = :li_ann
+//		GROUP BY d.dped_codigo_item;
+//		if sqlca.sqlcode = -1 then
+//			gf_mensaje('','Error al declarar cursor detalle'+sqlca.sqlerrtext,1,1,'E')
+//		end if
 	
-		open fac_deta ;			
+//		open fac_deta ;			
 		
-		fetch fac_deta into :ls_producto, :ld_monto_detalle, :ld_fraccion, :li_tipo_medida, :ls_descrip, :ld_cantidad, :ld_cantidad_pieza, :ls_division, :ls_grupo, :ls_prod_original ;
-		if sqlca.sqlcode = -1 then
-			gf_mensaje('','Error en el fetch detalle '+sqlca.sqlerrtext,1,1,'E')
-		end if			 
-		i = 1
-		DO WHILE SQLCA.sqlcode = 0
-			if dw_9.rowcount() = 0 then			 
-				i = dw_9.insertrow(0)
-			else
-				//Busca la referencia, si la encuentra, le suma los gramos y el valor
-				if li_tipo_medida <> 5 then   //  5 = GRAMOS 
-				//	if ls_grupo = '004' then	//004 = ARTICULOS DE ACERO CON ORO
-							//QUE AGRUPE POR EL CODIGO SECUNDARIO
-				//		ls_producto = ls_division + ls_grupo
-				//	else
-				//		ls_producto = ls_division
-				//	end if
-						ls_producto = ls_prod_original
-				end if
-				ls_buscar   = "dped_codigo_item = '"+ls_producto+"'"				
-				li_encontro = dw_9.find(ls_buscar, 1, dw_9.rowcount())
-				if isnull(li_encontro) then li_encontro = 0
-				ls_producto_temp = dw_9.getitemstring(1,'dped_codigo_item')
-				if li_encontro = 0 then
-					if ls_producto_temp <> '' and not isnull(ls_producto_temp) then
-						i = dw_9.insertrow(0)
-					end if
-				else
-					i = li_encontro
-					ld_monto_detalle = ld_monto_detalle + dw_9.getitemnumber(li_encontro, 'monto_final')
-					ld_cantidad      = ld_cantidad 		+ dw_9.getitemnumber(li_encontro, 'cantidad')					
-					ld_cantidad_pieza= ld_cantidad_pieza+ dw_9.getitemnumber(li_encontro, 'cantidad_pz')
-				end if
-			end if
+//		fetch fac_deta into :ls_producto, :ld_monto_detalle, :ld_fraccion, :li_tipo_medida, :ls_descrip, :ld_cantidad, :ld_cantidad_pieza, :ls_division, :ls_grupo, :ls_prod_original ;
+//		if sqlca.sqlcode = -1 then
+//			gf_mensaje('','Error en el fetch detalle '+sqlca.sqlerrtext,1,1,'E')
+//		end if			 
+//		i = 1
+//		DO WHILE SQLCA.sqlcode = 0
+//			if dw_9.rowcount() = 0 then			 
+//				i = dw_9.insertrow(0)
+//			else
+//				//Busca la referencia, si la encuentra, le suma los gramos y el valor
+//				if li_tipo_medida <> 5 then   //  5 = GRAMOS 
+//				//	if ls_grupo = '004' then	//004 = ARTICULOS DE ACERO CON ORO
+//							//QUE AGRUPE POR EL CODIGO SECUNDARIO
+//				//		ls_producto = ls_division + ls_grupo
+//				//	else
+//				//		ls_producto = ls_division
+//				//	end if
+//						ls_producto = ls_prod_original
+//				end if
+//				ls_buscar   = "dped_codigo_item = '"+ls_producto+"'"				
+//				li_encontro = dw_9.find(ls_buscar, 1, dw_9.rowcount())
+//				if isnull(li_encontro) then li_encontro = 0
+//				ls_producto_temp = dw_9.getitemstring(1,'dped_codigo_item')
+//				if li_encontro = 0 then
+//					if ls_producto_temp <> '' and not isnull(ls_producto_temp) then
+//						i = dw_9.insertrow(0)
+//					end if
+//				else
+//					i = li_encontro
+//					ld_monto_detalle = ld_monto_detalle + dw_9.getitemnumber(li_encontro, 'monto_final')
+//					ld_cantidad      = ld_cantidad 		+ dw_9.getitemnumber(li_encontro, 'cantidad')					
+//					ld_cantidad_pieza= ld_cantidad_pieza+ dw_9.getitemnumber(li_encontro, 'cantidad_pz')
+//				end if
+//			end if
 			
-			dw_9.setitem(i,'dped_codigo_item',ls_producto)
-			dw_9.setitem(i,'tipo_medida',		 li_tipo_medida)
+//			dw_9.setitem(i,'dped_codigo_item',ls_producto)
+//			dw_9.setitem(i,'tipo_medida',		 li_tipo_medida)
 			
-			  SELECT isnull(inmprodu.prod_descripcion ,'' )
-				 INTO :ls_descrip  
-				 FROM inmprodu  
-				WHERE ( inmprodu.prod_g_financiero = :str.empresa ) AND  
-						( inmprodu.prod_empresa = :li_empresa ) AND  
-						( inmprodu.prod_producto = :ls_prod_original )   ;
-				if sqlca.sqlcode = -1 then
-					gf_mensaje('','Error al Buscar Descripcion '+sqlca.sqlerrtext,1,1,'E')
-				end if						
+//			  SELECT isnull(inmprodu.prod_descripcion ,'' )
+//				 INTO :ls_descrip  
+//				 FROM inmprodu  
+//				WHERE ( inmprodu.prod_g_financiero = :str.empresa ) AND  
+//						( inmprodu.prod_empresa = :li_empresa ) AND  
+//						( inmprodu.prod_producto = :ls_prod_original )   ;
+//				if sqlca.sqlcode = -1 then
+//					gf_mensaje('','Error al Buscar Descripcion '+sqlca.sqlerrtext,1,1,'E')
+//				end if						
 			
-			dw_9.setitem(i,'dped_descripcion_alterna',ls_descrip)
-			if li_metal_pendiente = 1 then
-				ld_valor_pendiente = ld_cantidad 	  * str.valor_fixing
-				ld_monto_detalle   = ld_monto_detalle + ld_valor_pendiente
-			end if
+//			dw_9.setitem(i,'dped_descripcion_alterna',ls_descrip)
+//			if li_metal_pendiente = 1 then
+//				ld_valor_pendiente = ld_cantidad 	  * str.valor_fixing
+//				ld_monto_detalle   = ld_monto_detalle + ld_valor_pendiente
+//			end if
 				
-			dw_9.setitem(i,'monto_final',ld_monto_detalle)			
-			dw_9.setitem(i,'cantidad',	  ld_cantidad)
-			dw_9.setitem(i,'cantidad_pz',ld_cantidad_pieza)
+//			dw_9.setitem(i,'monto_final',ld_monto_detalle)			
+//			dw_9.setitem(i,'cantidad',	  ld_cantidad)
+//			dw_9.setitem(i,'cantidad_pz',ld_cantidad_pieza)
 
-			fetch fac_deta into :ls_producto, :ld_monto_detalle, :ld_fraccion, :li_tipo_medida, :ls_descrip, :ld_cantidad, :ld_cantidad_pieza, :ls_division, :ls_grupo, :ls_prod_original ;
-			if sqlca.sqlcode = -1 then
-				gf_mensaje('','Error en el fetch detalle '+sqlca.sqlerrtext,1,1,'E')
-			end if			 
+//			fetch fac_deta into :ls_producto, :ld_monto_detalle, :ld_fraccion, :li_tipo_medida, :ls_descrip, :ld_cantidad, :ld_cantidad_pieza, :ls_division, :ls_grupo, :ls_prod_original ;
+//			if sqlca.sqlcode = -1 then
+//				gf_mensaje('','Error en el fetch detalle '+sqlca.sqlerrtext,1,1,'E')
+//			end if			 
 			
-		loop
+//		loop
 		
-		close fac_deta ;
+//		close fac_deta ;
 				
-		decimal{2} ld_temp
-		for i = 1 to dw_9.rowcount()
-			ld_monto_detalle = dw_9.getitemnumber(i,'monto_final')
-			if i = 1 then
-				ld_temp = ld_monto_detalle
-				j = i				
-			end if
-			if dw_9.rowcount() = 1 then
-				dw_9.setitem(i,'monto_final',ld_temp + ld_gastos)
-			else
-				if ld_monto_detalle > ld_temp then
-					j = i
-					ld_temp = ld_monto_detalle
-				end if
-			end if
-		next
-		if i > 1 then
-			dw_9.setitem(j,'monto_final',ld_temp + ld_gastos)
-		end if
+//		decimal{2} ld_temp
+//		for i = 1 to dw_9.rowcount()
+//			ld_monto_detalle = dw_9.getitemnumber(i,'monto_final')
+//			if i = 1 then
+//				ld_temp = ld_monto_detalle
+//				j = i				
+//			end if
+//			if dw_9.rowcount() = 1 then
+//				dw_9.setitem(i,'monto_final',ld_temp + ld_gastos)
+//			else
+//				if ld_monto_detalle > ld_temp then
+//					j = i
+//					ld_temp = ld_monto_detalle
+//				end if
+//			end if
+//		next
+//		if i > 1 then
+//			dw_9.setitem(j,'monto_final',ld_temp + ld_gastos)
+//		end if
 				
-dw_9.object.datawindow.print.preview = 'yes'
-dw_9.object.datawindow.print.preview.zoom = 100
-dw_9.object.nom_empresa.expression = "'"+str.nombre_empresa+"'"
-dw_9.visible = true
+//dw_9.object.datawindow.print.preview = 'yes'
+//dw_9.object.datawindow.print.preview.zoom = 100
+//dw_9.object.nom_empresa.expression = "'"+str.nombre_empresa+"'"
+//dw_9.visible = true
 
-if ld_monto_a_facturar <> 0 then ld_monto_final = ld_monto_a_facturar
+//if ld_monto_a_facturar <> 0 then ld_monto_final = ld_monto_a_facturar
 
-dw_10.visible = true
-dw_10.setitem(1,'valor',ld_monto_final)
-dw_10.setfocus()
-dw_10.setcolumn('valor')
+//dw_10.visible = true
+//dw_10.setitem(1,'valor',ld_monto_final)
+//dw_10.setfocus()
+//dw_10.setcolumn('valor')
 
 
-//OpenWithParm(w_dw_print_options, dw_9)
+////OpenWithParm(w_dw_print_options, dw_9)
+//////
+////If Message.DoubleParm = -1 Then Return
 ////
-//If Message.DoubleParm = -1 Then Return
-//
-//dw_9.Print(True)
-//
-//dw_1.setfocus()
-//datawindow = 1
-//
-//
+////dw_9.Print(True)
+////
+////dw_1.setfocus()
+////datawindow = 1
+////
+////
 end event
 
 type dw_9 from datawindow within w_captura_pedidos
@@ -4114,5 +3988,136 @@ if not isvalid(istr_proformas) then return
 
 wf_asigna_proforma(istr_proformas)
 	
+end event
+
+type pb_31 from picturebutton within w_captura_pedidos
+boolean visible = false
+integer x = 3881
+integer y = 476
+integer width = 133
+integer height = 112
+integer taborder = 30
+boolean bringtotop = true
+integer textsize = -9
+integer weight = 700
+fontcharset fontcharset = ansi!
+fontpitch fontpitch = variable!
+fontfamily fontfamily = swiss!
+string facename = "Arial"
+string pointer = "HyperLink!"
+boolean originalsize = true
+string picturename = "C:\sistemas\hymsoft\Art\dba_cancel.bmp"
+alignment htextalign = left!
+end type
+
+event clicked;//datetime ldt_fecha
+//long ll_tercero
+//decimal ld_monto
+//string ls_detalle, ls_factura
+
+//	if dw_1.getitemstring(1,'pedi_estado') = 'E' then
+//		gf_mensaje('','La Factura ya fue Anulada, Verifique !!!',1,1,'E')
+//		return		
+//	elseif dw_1.getitemstring(1,'pedi_estado') = 'A' then
+//		gf_mensaje('','Solo se pueden Anular facturas Actualizadas Verifique !!!',1,1,'E')
+//		return				
+//	elseif dw_1.getitemstring(1,'pedi_estado') = 'I' then
+//		if gf_mensaje('','Esta Seguro de Anular la Factura ?',2,2,'E') = 1 then
+			
+//			OpenWithParm(w_clave_autorizada, parent)
+
+//			If is_user = "*" then
+//				return
+//			end if			
+			
+//			sqlca.autocommit = false
+			
+//			  UPDATE fadpedid  
+//			  SET	dped_lote = convert(varchar(20), fadpedid.dped_cantidad),
+//			  		dped_cantidad = 0,   
+//					dped_fraccion = 0  
+//			WHERE ( fadpedid.dped_g_financiero = :str.g_financiero ) AND  
+//					( fadpedid.dped_empresa = :str.empresa ) AND  
+//					( fadpedid.dped_no_pedido = :is_secuencia ) AND  
+//					( fadpedid.dped_ann = :ii_ann )   ;
+//			if sqlca.sqlcode = -1 then
+//				gf_mensaje('','Error al Actualizar Detalle ' + sqlca.sqlerrtext,1,1,'E')
+//				rollback;
+//				sqlca.autocommit = true
+//				return
+//			end if
+			
+//		   update fatpedid
+//			 set pedi_estado = 'E',
+//			 	  pedi_monto_pedi_total = 0,
+//				  pedi_monto_final = 0,
+//				  pedi_costos_total = 0,
+//				  pedi_a_nombre = 'ANULADA - '+ pedi_a_nombre
+//		 	FROM fatpedid  
+//			WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
+//					( fatpedid.pedi_empresa = :str.empresa ) AND  
+//					( fatpedid.pedi_no_pedido = :is_secuencia ) AND  
+//					( fatpedid.pedi_ann = :ii_ann ) ;
+//			if sqlca.sqlcode = -1 then
+//				gf_mensaje('','Error al Actualizar Encabezado ' + sqlca.sqlerrtext,1,1,'E')
+//				rollback;
+//				sqlca.autocommit = true
+//				return
+//			end if
+
+//		//libera las ordenes asociadas a la factura
+//		ls_factura = dw_1.getitemstring(1,'pedi_no_factura')
+		
+//			  UPDATE fatpedid  
+//				  SET pedi_factura_trafico = '',   
+//						pedi_factura_impresa = 0,
+//						pedi_fecha_impresion = null
+//				WHERE ( fatpedid.pedi_g_financiero = :str.g_financiero ) AND  
+//						( fatpedid.pedi_empresa = 1 ) AND  
+//						( fatpedid.pedi_factura_trafico = :ls_factura )   ;
+//			if sqlca.sqlcode = -1 then
+//				gf_mensaje('','Error al Liberar Ordenes ' + sqlca.sqlerrtext,1,1,'E')
+//				rollback;
+//				sqlca.autocommit = true
+//				return
+//			end if
+
+		
+//			if not wf_anula_movimiento() then
+//				sqlca.autocommit = true
+//				rollback;
+//				return
+//			end if
+			
+//			 ldt_fecha  = gf_fecha_serv()
+//			 ll_tercero = dw_1.getitemnumber(1,'pedi_cliente')
+//			 ld_monto	= dw_1.getitemnumber(1,'pedi_monto_final')
+//			 ls_detalle = 'Se anulo la factura # '+dw_1.getitemstring(1,'pedi_no_factura')+' Por: $'+string(ld_monto,'##,###,##0.00')
+	
+//			  INSERT INTO notas_clientes  
+//				( nota_g_financiero,   
+//				  nota_empresa,   
+//				  nota_tercero,   
+//				  nota_detalle,   
+//				  nota_fecha,   
+//				  nota_usuario )  
+//			  VALUES ( :str.g_financiero,   
+//						  :str.empresa,   
+//						  :ll_tercero,   
+//						  :ls_detalle,     
+//						  :ldt_fecha,   
+//						  :str.usuario )  ;
+//				if sqlca.sqlcode = -1 then
+//					gf_mensaje('','Error al registrar las notas '+sqlca.sqlerrtext,1,1,'E')
+//				end if
+		
+			
+//			dw_1.setitem(1,'pedi_estado',"E")									
+//			commit;
+//			sqlca.autocommit = true
+//			gf_mensaje('','Anulación Exitosa',1,1,'E')
+//		end if
+		
+//	end if
 end event
 
